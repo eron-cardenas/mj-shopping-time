@@ -1,0 +1,16 @@
+# MJ Shopping Time: qué pueden revisar los buscadores (Google, Bing, Brave…).
+# La tienda y los productos, sí. El panel, los pedidos, las cuentas y el carrito, no: son privados.
+User-agent: *
+Disallow: /admin/
+Disallow: /pedir.php
+Disallow: /pagar.php
+Disallow: /pedido.php
+Disallow: /pedido-foto.php
+Disallow: /pago-mp.php
+Disallow: /compras.php
+Disallow: /cuenta.php
+Disallow: /entrar-google.php
+Disallow: /chat.php
+Disallow: /carrito-revisar.php
+
+Sitemap: https://mjshoppingtime.com/sitemap.xml

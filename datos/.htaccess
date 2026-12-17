@@ -1,0 +1,8 @@
+# Datos privados de la tienda: nunca se sirven por la web.
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

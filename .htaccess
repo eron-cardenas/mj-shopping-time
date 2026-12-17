@@ -1,0 +1,132 @@
+# ============================================================================
+# .htaccess for premium static websites — copy as `.htaccess` to project root.
+# Targets Apache (Hostinger default) and LiteSpeed.
+# ============================================================================
+#
+# What this does:
+# - HTML / JS / CSS / JSON: revalidate every visit (no stale code after deploy).
+# - Images / fonts: cache 1 month (they change rarely; rename if needed).
+# - MIME types: ensures Hostinger serves WebP and JS correctly.
+# - Compression: gzip text assets when supported.
+# - Security headers: minimal hardening.
+#
+# Doesn't work on Nginx VPS — those need server-level config.
+
+# ----- Mimi: página de inicio, sin listados de carpetas -----
+DirectoryIndex index.php index.html
+Options -Indexes
+
+# ----- Mimi: archivos ocultos y de desarrollo nunca se sirven -----
+<FilesMatch "^(\..*|dev-router\.php|.*\.tmp)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# ----- MJ Shopping Time: la carpeta de fotos originales del celular no se publica ni se sirve -----
+<IfModule mod_alias.c>
+  RedirectMatch 403 "(?i)/imagenes[ _-]de[ _-]los[ _-]productos(/|$)"
+</IfModule>
+
+# ----- Cache duration -----
+<IfModule mod_expires.c>
+  ExpiresActive On
+
+  # Documents — never cache
+  ExpiresByType text/html "access plus 0 seconds"
+
+  # Code — every link carries ?v= that changes with the file, so it can be kept a year
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType application/json "access plus 0 seconds"
+
+  # Media — cache long (use cache-busting filename if you change them)
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+  ExpiresByType image/avif "access plus 1 month"
+  ExpiresByType image/x-icon "access plus 1 month"
+
+  # Fonts — cache long, immutable
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType application/font-woff2 "access plus 1 year"
+  ExpiresByType application/font-woff "access plus 1 year"
+</IfModule>
+
+# ----- Cache-Control headers -----
+<IfModule mod_headers.c>
+  # HTML always fresh
+  <FilesMatch "\.(html|htm)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # JS / CSS: their links carry ?v= (changes with the file), so keep them a year
+  <FilesMatch "\.(css|js|mjs)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.json$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # Images & fonts: long cache
+  <FilesMatch "\.(webp|jpg|jpeg|png|svg|avif|ico|woff|woff2)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+
+  # Minimal security headers
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>
+
+# ----- Correct MIME types (some shared hosts default wrong) -----
+<IfModule mod_mime.c>
+  AddType image/webp .webp
+  AddType image/avif .avif
+  AddType application/javascript .js
+  AddType application/javascript .mjs
+  AddType text/css .css
+  AddType application/json .json
+  AddType font/woff2 .woff2
+  AddType font/woff .woff
+  AddType image/svg+xml .svg
+</IfModule>
+
+# ----- Gzip compression for text assets -----
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml font/woff font/woff2
+</IfModule>
+
+# ----- Mimi: siempre con conexión segura (https) en internet -----
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Una sola dirección: www.mjshoppingtime.com → mjshoppingtime.com (así el carrito y la sesión no se parten en dos)
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|192\.168\.) [NC]
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+  # Mapa de la tienda para Google: /sitemap.xml lo arma sitemap.php con los productos de hoy.
+  RewriteRule ^sitemap\.xml$ sitemap.php [L]
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=15552000" "expr=%{HTTPS} == 'on'"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always unset X-Powered-By
+</IfModule>
+
+# ----- Pretty URLs: serve "/about" as "/about.html" (uncomment if multi-page) -----
+# <IfModule mod_rewrite.c>
+#   RewriteEngine On
+#   RewriteCond %{REQUEST_FILENAME} !-d
+#   RewriteCond %{REQUEST_FILENAME}.html -f
+#   RewriteRule ^(.+?)/?$ $1.html [L]
+# </IfModule>

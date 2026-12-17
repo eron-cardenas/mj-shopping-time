@@ -1,0 +1,32 @@
+# Copia de seguridad de MJ Shopping Time en GitHub.
+# Esto NUNCA se sube: claves, contraseñas y datos de clientas.
+datos/ajustes.php
+datos/intentos.php
+datos/pedidos.json
+datos/*.lock
+datos/*.tmp
+*.tmp
+
+# Fotos chiquitas de los menús: la tienda las vuelve a crear sola.
+fotos/mini-*
+
+# Archivos de la Mac y de las herramientas de trabajo
+.DS_Store
+.claude/
+
+# Cuentas de clientas y límites de intentos (datos personales, se crean solos)
+datos/clientes.php
+datos/limite-*
+datos/*-limite.php
+datos/busquedas/
+
+# Fotos de los pedidos (las arma la tienda sola) y el interés de meses que da Mercado Pago
+datos/pedidos-fotos/
+datos/mp-interes.php
+
+# Archivo de Google con el secreto de "Entrar con Google": nunca se guarda ni se sube
+ID de cliente/
+client_secret*.json
+
+# Presentaciones y archivos para la dueña (PDF de temporadas, logo para Google): no son parte de la tienda
+_presentaciones/

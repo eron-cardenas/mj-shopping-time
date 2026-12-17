@@ -1,0 +1,10 @@
+# Archivos internos del panel (empiezan con _): nunca se sirven por la web.
+<FilesMatch "^_">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

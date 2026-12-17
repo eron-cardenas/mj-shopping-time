@@ -1,0 +1,713 @@
+{
+    "productos": [
+        {
+            "id": "bolsa-tommy-hilfiger-verde-olivo",
+            "nombre": "Bolsa tote Tommy Hilfiger verde olivo",
+            "depto": "mujer",
+            "cat": "bolsas",
+            "marca": "Tommy Hilfiger",
+            "precio": 1380,
+            "precio_antes": null,
+            "descripcion": "Lo más nuevo de Tommy Hilfiger: bolsa tote grande en verde olivo con el monograma TH y franja al centro. Cabe todo lo del día y se ve elegante con cualquier outfit.",
+            "detalles": [
+                "Marca: Tommy Hilfiger",
+                "Estilo: tote grande",
+                "Color: verde olivo con monograma",
+                "Asas: largas, para llevar al hombro",
+                "Estado: nueva, con etiqueta"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "tote",
+                "verde",
+                "monograma",
+                "lo más nuevo",
+                "color de temporada"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/bolsa-tommy-hilfiger-verde-olivo-1-sm.webp",
+                    "lg": "fotos/bolsa-tommy-hilfiger-verde-olivo-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": true,
+            "visible": true,
+            "creado": "2026-12-04T12:00:00-06:00"
+        },
+        {
+            "id": "bolsa-tommy-hilfiger-ciruela",
+            "nombre": "Bolsa tote Tommy Hilfiger color ciruela",
+            "depto": "mujer",
+            "cat": "bolsas",
+            "marca": "Tommy Hilfiger",
+            "precio": 1380,
+            "precio_antes": null,
+            "descripcion": "Bolsa tote en color ciruela, el color de temporada. Tiene el emblema TH en dorado y un dije con el logo. Amplia y con asas largas para llevar al hombro.",
+            "detalles": [
+                "Marca: Tommy Hilfiger",
+                "Estilo: tote",
+                "Color: ciruela (vino)",
+                "Detalles: emblema y dije TH en dorado",
+                "Estado: nueva, con etiqueta"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "tote",
+                "morado",
+                "vino",
+                "color de temporada"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/bolsa-tommy-hilfiger-ciruela-1-sm.webp",
+                    "lg": "fotos/bolsa-tommy-hilfiger-ciruela-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": true,
+            "visible": true,
+            "creado": "2026-12-04T11:50:00-06:00"
+        },
+        {
+            "id": "bolsa-tommy-hilfiger-negra-cadena",
+            "nombre": "Bolsa de hombro Tommy Hilfiger negra con cadena",
+            "depto": "mujer",
+            "cat": "bolsas",
+            "marca": "Tommy Hilfiger",
+            "precio": 1399,
+            "precio_antes": null,
+            "descripcion": "Simplemente hermosa: bolsa de hombro negra con el emblema TH y cadena dorada. Va igual de bien en el día a día que para salir de noche. Incluye bolsa de regalo Tommy Hilfiger.",
+            "detalles": [
+                "Marca: Tommy Hilfiger",
+                "Estilo: de hombro",
+                "Color: negro",
+                "Asa: cadena dorada",
+                "Incluye: bolsa de regalo Tommy Hilfiger",
+                "Estado: nueva, con etiqueta"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "negra",
+                "cadena dorada",
+                "de hombro",
+                "para regalo"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/bolsa-tommy-hilfiger-negra-cadena-1-sm.webp",
+                    "lg": "fotos/bolsa-tommy-hilfiger-negra-cadena-1-lg.webp"
+                },
+                {
+                    "sm": "fotos/bolsa-tommy-hilfiger-negra-cadena-2-sm.webp",
+                    "lg": "fotos/bolsa-tommy-hilfiger-negra-cadena-2-lg.webp"
+                },
+                {
+                    "sm": "fotos/bolsa-tommy-hilfiger-negra-cadena-3-sm.webp",
+                    "lg": "fotos/bolsa-tommy-hilfiger-negra-cadena-3-lg.webp"
+                },
+                {
+                    "sm": "fotos/bolsa-tommy-hilfiger-negra-cadena-4-sm.webp",
+                    "lg": "fotos/bolsa-tommy-hilfiger-negra-cadena-4-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": true,
+            "visible": true,
+            "creado": "2026-12-04T11:40:00-06:00"
+        },
+        {
+            "id": "bolsa-tommy-hilfiger-chocolate",
+            "nombre": "Bolsa tote Tommy Hilfiger chocolate",
+            "depto": "mujer",
+            "cat": "bolsas",
+            "marca": "Tommy Hilfiger",
+            "precio": 1400,
+            "precio_antes": null,
+            "descripcion": "Divina: bolsa tote en tono chocolate con el monograma Tommy Hilfiger grabado y el emblema TH en dorado. Color de temporada, amplia y con asas largas.",
+            "detalles": [
+                "Marca: Tommy Hilfiger",
+                "Estilo: tote",
+                "Color: chocolate con monograma grabado",
+                "Asas: largas, para llevar al hombro",
+                "Estado: nueva, con etiqueta"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "tote",
+                "café",
+                "monograma",
+                "color de temporada"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/bolsa-tommy-hilfiger-chocolate-1-sm.webp",
+                    "lg": "fotos/bolsa-tommy-hilfiger-chocolate-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T11:30:00-06:00"
+        },
+        {
+            "id": "bolsa-guess-crossbody-arena",
+            "nombre": "Bolsa crossbody Guess color arena",
+            "depto": "mujer",
+            "cat": "bolsas",
+            "marca": "Guess",
+            "precio": 1399,
+            "precio_antes": null,
+            "descripcion": "Bolsa cruzada Guess en color arena, con el triángulo del logo al frente y correa ancha con letras GUESS. Ligera, cómoda y a súper precio.",
+            "detalles": [
+                "Marca: Guess",
+                "Estilo: crossbody (cruzada)",
+                "Color: arena",
+                "Correa: ancha, con logo",
+                "Estado: nueva, con etiqueta"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "crossbody",
+                "beige",
+                "correa ancha"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/bolsa-guess-crossbody-arena-1-sm.webp",
+                    "lg": "fotos/bolsa-guess-crossbody-arena-1-lg.webp"
+                },
+                {
+                    "sm": "fotos/bolsa-guess-crossbody-arena-2-sm.webp",
+                    "lg": "fotos/bolsa-guess-crossbody-arena-2-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": true,
+            "visible": true,
+            "creado": "2026-12-04T11:20:00-06:00"
+        },
+        {
+            "id": "mochila-tommy-hilfiger-monograma",
+            "nombre": "Mochila Tommy Hilfiger monograma azul marino",
+            "depto": "unisex",
+            "cat": "bolsas",
+            "marca": "Tommy Hilfiger",
+            "precio": 1200,
+            "precio_antes": 1450,
+            "descripcion": "Ofertazo: mochila Tommy Hilfiger con monograma en azul marino. Es impermeable y tiene espacio para el día a día. El precio de oferta es pagando de contado.",
+            "detalles": [
+                "Marca: Tommy Hilfiger",
+                "Estilo: mochila",
+                "Color: azul marino con monograma",
+                "Material: impermeable",
+                "Precio de oferta: pago de contado",
+                "Estado: nueva, con etiqueta"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "mochila",
+                "azul",
+                "impermeable",
+                "oferta"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/mochila-tommy-hilfiger-monograma-1-sm.webp",
+                    "lg": "fotos/mochila-tommy-hilfiger-monograma-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": true,
+            "visible": true,
+            "creado": "2026-12-04T11:10:00-06:00"
+        },
+        {
+            "id": "camisa-tommy-hilfiger-rayas-azul",
+            "nombre": "Camisa Tommy Hilfiger de rayas azul",
+            "depto": "hombre",
+            "cat": "playeras",
+            "marca": "Tommy Hilfiger",
+            "precio": 950,
+            "precio_antes": null,
+            "descripcion": "Camisa de caballero Tommy Hilfiger, manga corta, con rayas finas en azul y blanco y el logo bordado en el pecho. Un ofertón para lucir bien en cualquier ocasión.",
+            "detalles": [
+                "Marca: Tommy Hilfiger",
+                "Para: caballero",
+                "Manga: corta",
+                "Estampado: rayas finas azul con blanco",
+                "Cuello: con botones",
+                "Estado: nueva, con etiqueta"
+            ],
+            "tallas": [
+                "M"
+            ],
+            "etiquetas": [
+                "original",
+                "rayas",
+                "azul",
+                "caballero",
+                "manga corta"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/camisa-tommy-hilfiger-rayas-azul-1-sm.webp",
+                    "lg": "fotos/camisa-tommy-hilfiger-rayas-azul-1-lg.webp"
+                },
+                {
+                    "sm": "fotos/camisa-tommy-hilfiger-rayas-azul-2-sm.webp",
+                    "lg": "fotos/camisa-tommy-hilfiger-rayas-azul-2-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": true,
+            "visible": true,
+            "creado": "2026-12-04T11:00:00-06:00"
+        },
+        {
+            "id": "sandalias-tommy-hilfiger-monograma",
+            "nombre": "Sandalias Tommy Hilfiger monograma",
+            "depto": "mujer",
+            "cat": "calzado",
+            "marca": "Tommy Hilfiger",
+            "precio": 375,
+            "precio_antes": null,
+            "descripcion": "Sandalias tipo chancla con el monograma TH en blanco y negro. Ligeras y cómodas para el calor, a súper precio.",
+            "detalles": [
+                "Marca: Tommy Hilfiger",
+                "Estilo: sandalia tipo chancla",
+                "Color: blanco y negro con monograma",
+                "Talla disponible: 5 MX",
+                "Estado: nuevas, con etiqueta"
+            ],
+            "tallas": [
+                "5"
+            ],
+            "etiquetas": [
+                "original",
+                "sandalias",
+                "blanco y negro",
+                "verano"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/sandalias-tommy-hilfiger-monograma-1-sm.webp",
+                    "lg": "fotos/sandalias-tommy-hilfiger-monograma-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T10:50:00-06:00"
+        },
+        {
+            "id": "kit-a-thousand-wishes-normal",
+            "nombre": "Kit A Thousand Wishes tamaño normal",
+            "depto": "mujer",
+            "cat": "perfumes",
+            "marca": "Bath & Body Works",
+            "precio": 700,
+            "precio_antes": null,
+            "descripcion": "El aroma más pedido: kit A Thousand Wishes de Bath & Body Works en tamaño normal, con bruma y crema corporal. También lo tenemos en tamaño de bolsillo.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Aroma: A Thousand Wishes",
+                "Incluye: bruma y crema corporal tamaño normal",
+                "También disponible: kit de bolsillo ($380)"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "el más pedido",
+                "para regalo"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-a-thousand-wishes-normal-1-sm.webp",
+                    "lg": "fotos/kit-a-thousand-wishes-normal-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": true,
+            "visible": true,
+            "creado": "2026-12-04T10:40:00-06:00"
+        },
+        {
+            "id": "kit-a-thousand-wishes-bolsillo",
+            "nombre": "Kit A Thousand Wishes tamaño bolsillo",
+            "depto": "mujer",
+            "cat": "perfumes",
+            "marca": "Bath & Body Works",
+            "precio": 380,
+            "precio_antes": null,
+            "descripcion": "El aroma más pedido en tamaño de bolsillo: kit A Thousand Wishes de Bath & Body Works para llevar en la bolsa. También está en tamaño normal.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Aroma: A Thousand Wishes",
+                "Incluye: bruma, crema corporal y crema tamaño bolsillo",
+                "También disponible: kit tamaño normal ($700)"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "bolsillo",
+                "el más pedido",
+                "para regalo"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-a-thousand-wishes-bolsillo-1-sm.webp",
+                    "lg": "fotos/kit-a-thousand-wishes-bolsillo-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T10:30:00-06:00"
+        },
+        {
+            "id": "kit-gingham-gorgeous-normal",
+            "nombre": "Kit Gingham Gorgeous tamaño normal",
+            "depto": "mujer",
+            "cat": "perfumes",
+            "marca": "Bath & Body Works",
+            "precio": 700,
+            "precio_antes": null,
+            "descripcion": "Huele súper fresco: kit Gingham Gorgeous de Bath & Body Works en tamaño normal, con bruma y crema corporal. También lo tenemos en tamaño de bolsillo.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Aroma: Gingham Gorgeous",
+                "Incluye: bruma y crema corporal tamaño normal",
+                "También disponible: kit de bolsillo ($380)"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "fresco",
+                "para regalo"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-gingham-gorgeous-normal-1-sm.webp",
+                    "lg": "fotos/kit-gingham-gorgeous-normal-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T10:20:00-06:00"
+        },
+        {
+            "id": "kit-gingham-gorgeous-bolsillo",
+            "nombre": "Kit Gingham Gorgeous tamaño bolsillo",
+            "depto": "mujer",
+            "cat": "perfumes",
+            "marca": "Bath & Body Works",
+            "precio": 380,
+            "precio_antes": null,
+            "descripcion": "Huele súper fresco y cabe en tu bolsa: kit Gingham Gorgeous de Bath & Body Works en tamaño de bolsillo. También está en tamaño normal.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Aroma: Gingham Gorgeous",
+                "Incluye: bruma y crema tamaño bolsillo",
+                "También disponible: kit tamaño normal ($700)"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "bolsillo",
+                "fresco"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-gingham-gorgeous-bolsillo-1-sm.webp",
+                    "lg": "fotos/kit-gingham-gorgeous-bolsillo-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T10:10:00-06:00"
+        },
+        {
+            "id": "kit-into-the-night",
+            "nombre": "Kit Into the Night: bruma + crema corporal",
+            "depto": "unisex",
+            "cat": "perfumes",
+            "marca": "Bath & Body Works",
+            "precio": 700,
+            "precio_antes": null,
+            "descripcion": "Kit Into the Night de Bath & Body Works con bruma y crema corporal en tamaño normal. También se venden por separado a $380 cada uno.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Aroma: Into the Night",
+                "Incluye: bruma y crema corporal tamaño normal",
+                "Por separado: $380 cada uno"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "noche",
+                "para regalo"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-into-the-night-1-sm.webp",
+                    "lg": "fotos/kit-into-the-night-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T10:00:00-06:00"
+        },
+        {
+            "id": "kit-midnight-rouge-bolsillo",
+            "nombre": "Kit Midnight Rouge de bolsillo + crema de manos",
+            "depto": "mujer",
+            "cat": "perfumes",
+            "marca": "Bath & Body Works",
+            "precio": 470,
+            "precio_antes": null,
+            "descripcion": "Kit Midnight Rouge de Bath & Body Works en tamaño de bolsillo, con crema de manos. También se vende por separado.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Aroma: Midnight Rouge",
+                "Incluye: bruma y crema corporal de bolsillo + crema de manos",
+                "También se vende por separado"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "bolsillo",
+                "crema de manos"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-midnight-rouge-bolsillo-1-sm.webp",
+                    "lg": "fotos/kit-midnight-rouge-bolsillo-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T09:50:00-06:00"
+        },
+        {
+            "id": "kit-at-the-beach-bolsillo",
+            "nombre": "Kit At the Beach de bolsillo + crema de manos",
+            "depto": "mujer",
+            "cat": "perfumes",
+            "marca": "Bath & Body Works",
+            "precio": 470,
+            "precio_antes": null,
+            "descripcion": "Súper promo: kit At the Beach de Bath & Body Works en tamaño de bolsillo, con crema de manos. Aroma a coco y vainilla.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Aroma: At the Beach (coco y vainilla)",
+                "Incluye: kit de bolsillo + crema de manos"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "bolsillo",
+                "coco",
+                "vainilla",
+                "promo"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-at-the-beach-bolsillo-1-sm.webp",
+                    "lg": "fotos/kit-at-the-beach-bolsillo-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T09:40:00-06:00"
+        },
+        {
+            "id": "kit-versace-crystal-emerald",
+            "nombre": "Kit Versace Crystal Emerald de bolsillo",
+            "depto": "mujer",
+            "cat": "perfumes",
+            "marca": "Versace",
+            "precio": 520,
+            "precio_antes": null,
+            "descripcion": "Kit de bolsillo Versace Crystal Emerald pour femme con perfume, crema y gel de ducha. Huele riquísimo y viene en su caja: listo para regalar.",
+            "detalles": [
+                "Marca: Versace",
+                "Fragancia: Crystal Emerald pour femme",
+                "Incluye: perfume, crema y gel de ducha tamaño bolsillo",
+                "Presentación: caja de regalo"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "perfume",
+                "para regalo",
+                "bolsillo"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-versace-crystal-emerald-1-sm.webp",
+                    "lg": "fotos/kit-versace-crystal-emerald-1-lg.webp"
+                },
+                {
+                    "sm": "fotos/kit-versace-crystal-emerald-2-sm.webp",
+                    "lg": "fotos/kit-versace-crystal-emerald-2-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": true,
+            "visible": true,
+            "creado": "2026-12-04T09:30:00-06:00"
+        },
+        {
+            "id": "kit-japanese-cherry-blossom",
+            "nombre": "Kit Japanese Cherry Blossom tamaño normal + crema de manos",
+            "depto": "mujer",
+            "cat": "perfumes",
+            "marca": "Bath & Body Works",
+            "precio": 0,
+            "precio_antes": null,
+            "descripcion": "Kit Japanese Cherry Blossom de Bath & Body Works con bruma y crema corporal en tamaño normal, más crema de manos.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Aroma: Japanese Cherry Blossom",
+                "Incluye: bruma y crema corporal tamaño normal + crema de manos"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "kit",
+                "floral",
+                "para regalo"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/kit-japanese-cherry-blossom-1-sm.webp",
+                    "lg": "fotos/kit-japanese-cherry-blossom-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": false,
+            "creado": "2026-12-04T09:20:00-06:00"
+        },
+        {
+            "id": "crema-corporal-bath-body-works",
+            "nombre": "Crema corporal Bath & Body Works",
+            "depto": "mujer",
+            "cat": "cuidado",
+            "marca": "Bath & Body Works",
+            "precio": 380,
+            "precio_antes": null,
+            "descripcion": "Me llegaron las cremas y huelen riquísimo. Crema corporal de Bath & Body Works en varios aromas, como Gingham Gorgeous, Japanese Cherry Blossom, A Thousand Wishes, In the Stars e Into the Night. Pregunta por los aromas disponibles.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Presentación: crema corporal tamaño normal",
+                "Precio: $380 cada una",
+                "Aromas: varios, confírmalo por WhatsApp"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "crema corporal",
+                "varios aromas"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/crema-corporal-bath-body-works-1-sm.webp",
+                    "lg": "fotos/crema-corporal-bath-body-works-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T09:10:00-06:00"
+        },
+        {
+            "id": "crema-de-manos-bath-body-works",
+            "nombre": "Crema de manos Bath & Body Works",
+            "depto": "mujer",
+            "cat": "cuidado",
+            "marca": "Bath & Body Works",
+            "precio": 130,
+            "precio_antes": null,
+            "descripcion": "Cremas de manos que humectan bastante y huelen muy rico. Hay varios aromas, como Japanese Cherry Blossom, At the Beach, A Thousand Wishes y Warm Vanilla Sugar.",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Presentación: crema de manos",
+                "Precio: $130 cada una",
+                "Aromas: varios, confírmalo por WhatsApp"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "original",
+                "crema de manos",
+                "varios aromas",
+                "detalle"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/crema-de-manos-bath-body-works-1-sm.webp",
+                    "lg": "fotos/crema-de-manos-bath-body-works-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T09:00:00-06:00"
+        },
+        {
+            "id": "gel-antibacterial-bath-body-works",
+            "nombre": "Gel antibacterial de bolsillo Bath & Body Works",
+            "depto": "unisex",
+            "cat": "cuidado",
+            "marca": "Bath & Body Works",
+            "precio": 65,
+            "precio_antes": null,
+            "descripcion": "Me llegaron más geles. Gel antibacterial de bolsillo de Bath & Body Works en muchos aromas. $65 cada uno; llevando 3 o más quedan en $55 cada uno (la promoción no aplica en los navideños).",
+            "detalles": [
+                "Marca: Bath & Body Works",
+                "Presentación: gel antibacterial de bolsillo",
+                "Precio: $65 cada uno",
+                "Promoción: desde 3 piezas, $55 cada uno",
+                "La promoción no aplica en aromas navideños"
+            ],
+            "tallas": [],
+            "etiquetas": [
+                "antibacterial",
+                "bolsillo",
+                "varios aromas",
+                "promo",
+                "detalle"
+            ],
+            "fotos": [
+                {
+                    "sm": "fotos/gel-antibacterial-bath-body-works-1-sm.webp",
+                    "lg": "fotos/gel-antibacterial-bath-body-works-1-lg.webp"
+                }
+            ],
+            "piezas": 1,
+            "destacado": false,
+            "visible": true,
+            "creado": "2026-12-04T08:50:00-06:00"
+        }
+    ]
+}
