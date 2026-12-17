@@ -2,11 +2,12 @@
 
 Tienda en línea que hice para el negocio de mi hermana, vende bolsas, perfumes, ropa y calzado originales y está funcionando en [mjshoppingtime.com](https://mjshoppingtime.com).
 
-![Inicio en computadora](capturas/inicio-compu.png)
+![Inicio en computadora](capturas/inicio-compu.jpg)
 
 <p>
-  <img src="capturas/inicio-celular.png" width="260" alt="Inicio en celular">
-  <img src="capturas/producto-celular.png" width="260" alt="Producto en celular">
+  <img src="capturas/inicio-celular.jpg" width="250" alt="Inicio en celular">
+  <img src="capturas/producto-celular.jpg" width="250" alt="Producto en celular">
+  <img src="capturas/panel-pedidos-celular.jpg" width="250" alt="Pedidos del panel en celular">
 </p>
 
 ## Qué hace
@@ -24,6 +25,18 @@ Para la dueña, desde su panel
 - Ver los pedidos, marcarlos como pagados o entregados y revisar los pagos con tarjeta
 - Avisos en la página de inicio y diseños de temporada (Navidad, Día de las Madres, Buen Fin y otras) que cambian solos por fechas
 - Le llega un correo con cada pedido nuevo
+
+## Cómo se ve
+
+El catálogo y la página de un producto
+
+![Catálogo](capturas/catalogo-compu.jpg)
+![Producto](capturas/producto-compu.jpg)
+
+El panel de la dueña, con pedidos de ejemplo
+
+![Productos en el panel](capturas/panel-productos.jpg)
+![Pedidos en el panel](capturas/panel-pedidos.jpg)
 
 ## Con qué está hecha
 
