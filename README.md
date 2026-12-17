@@ -1,59 +1,61 @@
 # MJ Shopping Time
 
-Tienda en línea que hice para el negocio de mi hermana, vende bolsas, perfumes, ropa y calzado originales y está funcionando en [mjshoppingtime.com](https://mjshoppingtime.com).
+An online store I built for my sister's business. It sells original brand-name bags, perfumes, clothing and shoes, and it's live at [mjshoppingtime.com](https://mjshoppingtime.com).
 
-![Inicio en computadora](capturas/inicio-compu.jpg)
+More of my work: [eron-cardenas.github.io](https://eron-cardenas.github.io)
+
+![Home page on a computer](capturas/inicio-compu.jpg)
 
 <p>
-  <img src="capturas/inicio-celular.jpg" width="250" alt="Inicio en celular">
-  <img src="capturas/producto-celular.jpg" width="250" alt="Producto en celular">
-  <img src="capturas/panel-pedidos-celular.jpg" width="250" alt="Pedidos del panel en celular">
+<img src="capturas/inicio-celular.jpg" width="250" alt="Home page on a phone">
+<img src="capturas/producto-celular.jpg" width="250" alt="Product page on a phone">
+<img src="capturas/panel-pedidos-celular.jpg" width="250" alt="Admin panel orders on a phone">
 </p>
 
-## Qué hace
+## What it does
 
-Para quien compra
-- Catálogo con categorías, buscador y página de cada producto con varias fotos
-- Carrito y pedido con folio, se paga por transferencia y se puede subir la foto del comprobante
-- Pago con tarjeta y a meses con Mercado Pago
-- Cuenta opcional para ver sus compras, también se puede entrar con Google
-- Un chat que se llama SiriTime y contesta dudas sobre los productos usando Google Gemini, si Google no responde sigue funcionando con respuestas propias
-- Se ve bien en celular y en computadora
+For shoppers
+- Catalog with categories, search, and a page for each product with several photos
+- Cart and orders with an order number; customers can pay by bank transfer and upload a photo of their receipt
+- Card payments, including monthly installments, with Mercado Pago
+- Optional account to see past purchases, with Sign in with Google
+- A chat assistant called SiriTime that answers questions about the products using Google Gemini; if Google doesn't respond, it keeps working with its own answers
+- Works well on phones and computers
 
-Para la dueña, desde su panel
-- Subir y editar productos, fotos, precios, ofertas y piezas disponibles, lo agotado se oculta solo
-- Ver los pedidos, marcarlos como pagados o entregados y revisar los pagos con tarjeta
-- Avisos en la página de inicio y diseños de temporada (Navidad, Día de las Madres, Buen Fin y otras) que cambian solos por fechas
-- Le llega un correo con cada pedido nuevo
+For the owner, from her admin panel
+- Add and edit products, photos, prices, sales and stock; sold-out items are hidden automatically
+- See orders, mark them as paid or delivered, and check card payments
+- Home page announcements and seasonal designs (Christmas, Mother's Day, Buen Fin and more) that switch on and off by date
+- An email for every new order
 
-## Cómo se ve
+## Screenshots
 
-El catálogo y la página de un producto
+The catalog and a product page
 
-![Catálogo](capturas/catalogo-compu.jpg)
-![Producto](capturas/producto-compu.jpg)
+![Catalog](capturas/catalogo-compu.jpg)
+![Product](capturas/producto-compu.jpg)
 
-El panel de la dueña, con pedidos de ejemplo
+The owner's admin panel, with sample orders
 
-![Productos en el panel](capturas/panel-productos.jpg)
-![Pedidos en el panel](capturas/panel-pedidos.jpg)
+![Products in the admin panel](capturas/panel-productos.jpg)
+![Orders in the admin panel](capturas/panel-pedidos.jpg)
 
-## Con qué está hecha
+## How it's built
 
-PHP 8 sin frameworks ni base de datos, los productos y pedidos se guardan en archivos JSON, y el diseño es CSS y JavaScript sin librerías. Usa la API de Orders de Mercado Pago para los cobros, Google Gemini para el chat y está publicada en Hostinger.
+PHP 8 with no frameworks and no database: products and orders are stored in JSON files, and the front end is plain CSS and JavaScript with no libraries. It uses the Mercado Pago Orders API for payments and Google Gemini for the chat, and it's hosted on Hostinger.
 
-## Probarla en tu compu
+## Run it on your computer
 
-Necesitas PHP 8 o más nuevo.
+You need PHP 8 or newer.
 
 ```
 php -S localhost:8000 dev-router.php
 ```
 
-Luego abre http://localhost:8000 y para el panel http://localhost:8000/admin/, la primera vez te pide crear una cuenta.
+Then open http://localhost:8000, and http://localhost:8000/admin/ for the admin panel. The first time, it asks you to create an account.
 
-Las claves de Mercado Pago, de Google y del correo no vienen en este repositorio y los pedidos de las clientas tampoco, todo eso se configura desde el panel en Ajustes.
+The Mercado Pago, Google and email keys are not in this repository, and neither are customer orders. All of that is set up from the admin panel under Ajustes (Settings).
 
-## Sobre cómo la hice
+## How I made it
 
-La hice yo, Eron Cardenas, estudiante de Ingeniería en Sistemas, con ayuda de Claude (IA de Anthropic) para escribir y revisar el código.
+I built it myself, Eron Cárdenas Ortuño, a Computer Systems Engineering student, with help from Claude (Anthropic's AI) to write and review the code.
