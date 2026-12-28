@@ -16,6 +16,7 @@ function v_archivo(string $ruta): string
     return MIMI_VERSION . ($t ? '.' . base_convert((string) $t, 10, 36) : '');
 }
 define('MIMI_RAIZ', dirname(__DIR__));
+require_once __DIR__ . '/seguridad.php';
 
 /* Una dirección con algo de más después de la página (por ejemplo /cuenta.php/admin) se veía sin diseño,
    porque el navegador buscaba los estilos en el lugar equivocado. Se manda a la página limpia; si lo de más
@@ -151,7 +152,7 @@ function ajustes(bool $recargar = false): array
     static $a = null;
     if ($a === null || $recargar) {
         $a = leer_privado('ajustes.php', ['whatsapp' => '', 'clave_hash' => '', 'cuentas' => [], 'gemini_key' => '', 'chat_activo' => true,
-            'mp_token' => '', 'mp_activo' => false, 'mp_meses' => 3,
+            'mp_token' => '', 'mp_activo' => false, 'mp_meses' => 3, 'mp_minimo' => 1000,
             'correo_servicio' => '', 'correo_usuario' => '', 'correo_clave' => '', 'correo_destino' => '']);
     }
     return $a;
@@ -225,8 +226,7 @@ function admin_visitante(): bool
     session_id($id);
     session_cache_limiter('');
     if (!@session_start(['use_cookies' => 0, 'read_and_close' => true])) return $r;
-    $r = !empty($_SESSION['cuenta']) && (time() - (int) ($_SESSION['ultimo'] ?? 0)) < 8 * 3600
-        && buscar_cuenta((string) $_SESSION['cuenta']) !== null;
+    $r = cuenta_de_sesion($_SESSION) !== null;
     $_SESSION = [];
     return $r;
 }
@@ -285,17 +285,24 @@ function conteo_secciones(): array
 }
 
 /**
- * Foto que representa una sección: la de su producto destacado o más nuevo;
+ * Los destacados: siempre los productos más caros que se ven en la tienda (con foto), del más caro al más barato.
+ * Se eligen solos: cuando se agrega, se vende o cambia de precio algo, se actualizan. $lista: para elegir solo entre esos.
+ */
+function productos_destacados(int $max, ?array $lista = null): array
+{
+    $lista = array_values(array_filter($lista ?? productos_visibles(), fn($p) => !empty($p['fotos'][0]['sm']) && (float) $p['precio'] > 0));
+    usort($lista, fn($a, $b) => ((float) $b['precio'] <=> (float) $a['precio']) ?: strcmp((string) $a['nombre'], (string) $b['nombre']));
+    return array_slice($lista, 0, $max);
+}
+
+/**
+ * Foto que representa una sección: la de su producto más caro;
  * si todavía no tiene productos, la portada de assets/img/secciones/.
  */
 function foto_seccion(string $cat): string
 {
-    $lista = array_values(array_filter(productos_visibles(), fn($p) => $p['cat'] === $cat && !empty($p['fotos'])));
-    if ($lista) {
-        $lista = ordenar($lista, 'nuevo');
-        usort($lista, fn($a, $b) => (int) !empty($b['destacado']) <=> (int) !empty($a['destacado']));
-        return (string) $lista[0]['fotos'][0]['sm'];
-    }
+    $lista = productos_destacados(1, array_filter(productos_visibles(), fn($p) => $p['cat'] === $cat));
+    if ($lista) return (string) $lista[0]['fotos'][0]['sm'];
     $portada = 'assets/img/secciones/' . $cat . '.webp';
     if (is_file(MIMI_RAIZ . '/' . $portada)) return $portada;
     foreach (todos_los_productos() as $p) {
@@ -497,7 +504,7 @@ function coincide_palabra(string $texto, string $w): bool
 
 /**
  * Filtra la tienda.
- * $f: depto (mujer|hombre: incluye unisex), cats (lista) o cat, marca, etiqueta, oferta, max, min, destacado,
+ * $f: depto (mujer|hombre: incluye unisex), cats (lista) o cat, marca, etiqueta, oferta, max, min,
  *     palabras (lista): primero se exigen todas; si nada coincide, se muestra lo que más se parece y $parcial = true.
  */
 function filtrar(array $f, ?bool &$parcial = null): array
@@ -510,7 +517,6 @@ function filtrar(array $f, ?bool &$parcial = null): array
         if (!empty($f['marca']) && normaliza((string) ($p['marca'] ?? '')) !== normaliza($f['marca'])) return false;
         if (!empty($f['etiqueta']) && !in_array(normaliza($f['etiqueta']), array_map('normaliza', $p['etiquetas'] ?? []), true)) return false;
         if (!empty($f['oferta']) && !descuento($p)) return false;
-        if (!empty($f['destacado']) && empty($p['destacado'])) return false;
         if (!empty($f['max']) && $p['precio'] > $f['max']) return false;
         if (!empty($f['min']) && $p['precio'] < $f['min']) return false;
         return true;

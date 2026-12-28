@@ -1,6 +1,6 @@
 <?php
 /* MJ Shopping Time — portada: vitrina de destacados y avisos (promociones, temporadas, novedades).
-   La vitrina es un letrero grande ("Hasta 3 meses con intereses") con los productos más caros, que van
+   La vitrina es un letrero grande ("3 meses sin intereses") con los productos más caros, que van
    pasando solos (se detienen al tocarlos o al pasar el cursor; también tienen flechas a los lados). Los avisos los arma la dueña en el panel → Avisos;
    esos se pasan con las flechas o deslizando el dedo. Se guardan en datos/avisos.json. */
 declare(strict_types=1);
@@ -302,7 +302,7 @@ function temporada_franja_html(string $prefijo = ''): string
     if (!$t) return '';
     $ofertas = hay_ofertas();
     $partes = ['<span>' . h($ofertas ? 'Hay ofertas de ' . $t['de'] : $t['sin']) . '</span>'];
-    if (mp_meses_anuncio()) $partes[] = '<span>Paga hasta en ' . mp_meses() . ' meses con intereses</span>';
+    if (mp_meses_anuncio()) $partes[] = '<span>' . h(ucfirst(mp_meses_nombre())) . '</span>';
     return '<a class="tp-franja tp-franja-' . h($t['tema']) . '" href="' . h($prefijo . ($ofertas ? 'catalogo.php?oferta=1' : 'catalogo.php')) . '">'
         . temporada_estrella() . '<span class="tp-franja-txt">' . implode('<span class="tp-franja-sep" aria-hidden="true">·</span>', $partes) . '</span>' . temporada_estrella() . '</a>';
 }
@@ -454,13 +454,18 @@ function avisos_carrusel(): string
 /** Los productos más caros que se ven en la tienda (con foto), del más caro al más barato. */
 function vitrina_productos(int $max = 10): array
 {
-    $lista = array_values(array_filter(productos_visibles(), fn($p) => !empty($p['fotos'][0]['sm']) && (float) $p['precio'] > 0));
-    usort($lista, fn($a, $b) => ((float) $b['precio'] <=> (float) $a['precio']) ?: strcmp((string) $a['nombre'], (string) $b['nombre']));
-    return array_slice($lista, 0, $max);
+    return productos_destacados($max);
+}
+
+/** Lo grande del letrero: "3 meses sin intereses" y, abajo, "en compras desde $1,000" (igual en todas las temporadas). */
+function vitrina_meses_grande(): string
+{
+    return '<span class="vg-num">' . mp_meses() . '</span> <span class="vg-txt">meses <span>sin intereses</span></span>'
+        . ' <span class="vg-hasta vg-min">en compras desde ' . h(dinero(mp_minimo())) . '</span>';
 }
 
 /**
- * La vitrina: un letrero grande a todo lo ancho. A la izquierda, en grande, "Hasta 3 meses con intereses"
+ * La vitrina: un letrero grande a todo lo ancho. A la izquierda, en grande, "3 meses sin intereses" (en compras desde $1,000)
  * (cuando se enseña el pago con tarjeta; si no, "Piezas destacadas"). A la derecha, bloques grandes con
  * los productos más caros, pasando solos uno por uno; también se mueven con las flechas de los lados
  * o con el dedo. Se detienen solos mientras la persona pasa el cursor, los toca o usa el teclado.
@@ -482,19 +487,18 @@ function vitrina_html(string $prefijo = ''): string
             . ($off ? oferta_notita_html('vitrina-off', '') : '') . '</span>'
             . '<span class="vitrina-nombre">' . h($p['nombre']) . '</span>'
             . '<span class="vitrina-precio">' . dinero($precio) . ($off ? ' <s class="tp-antes"><span class="sr-only">antes </span>' . dinero((float) $p['precio_antes']) . '</s>' : '') . '</span>'
-            . ($meses ? '<span class="vitrina-meses">' . h(mp_mensualidad_texto($precio)) . '</span>' : '')
+            . ($meses && mp_alcanza($precio) ? '<span class="vitrina-meses">' . h(mp_mensualidad_texto($precio)) . '</span>' : '')
             . '</a></li>';
     }
     $copy = '';
     if ($meses) {
         if (mp_vista_previa() && vista_local()) $copy .= '<span class="vitrina-previa">Vista previa · en tu compu; en internet ya se ve</span>';
-        $copy .= '<span class="vitrina-etiqueta">Paga a meses</span>'
-            . '<h2 id="vitrina-titulo" class="vitrina-grande"><span class="vg-hasta">Hasta</span> <span class="vg-num">' . mp_meses() . '</span> '
-            . '<span class="vg-txt">meses <span>con intereses</span></span></h2>'
-            . '<p class="vitrina-texto">Llévate tu pieza favorita y págala en mensualidades con tu tarjeta de crédito.</p>'
+        $copy .= '<span class="vitrina-etiqueta">Meses sin intereses</span>'
+            . '<h2 id="vitrina-titulo" class="vitrina-grande">' . vitrina_meses_grande() . '</h2>'
+            . '<p class="vitrina-texto">Llévate tu pieza favorita y págala en ' . mp_meses() . ' mensualidades sin intereses con tu tarjeta de crédito.</p>'
             . '<ul class="vitrina-tarjetas" aria-label="Tarjetas de crédito"><li>Visa</li><li>Mastercard</li><li>American Express</li></ul>'
             . '<a class="vitrina-cta" href="' . h($prefijo . 'catalogo.php?orden=precio-desc') . '">Comprar ahora <span aria-hidden="true">→</span></a>'
-            . '<p class="vitrina-legal">Los intereses dependen de tu banco y los ves en la página segura de Mercado Pago antes de pagar.</p>';
+            . '<p class="vitrina-legal">Con tarjeta de crédito, en la página segura de Mercado Pago. De contado, paga por transferencia.</p>';
     } else {
         $copy .= '<span class="vitrina-etiqueta">Lo más especial de la tienda</span>'
             . '<h2 id="vitrina-titulo" class="vitrina-titulo">Piezas <em>destacadas</em></h2>'
@@ -513,7 +517,7 @@ function vitrina_html(string $prefijo = ''): string
 
 /**
  * La vitrina vestida de temporada, con el acomodo y el arte del diseño que eligió la dueña
- * (ver TEMPORADA_DISENOS). Siempre dice en grande "Hasta N meses con intereses" (cuando se enseña el
+ * (ver TEMPORADA_DISENOS). Siempre dice en grande "N meses sin intereses" con la compra mínima (cuando se enseña el
  * pago con tarjeta), la frase de ofertas en grande ("¡Hay ofertas de Navidad en toda la tienda!", solo si
  * hay piezas con descuento), el texto y el botón.
  * Las piezas con descuento van primero, con "Oferta" y su precio de antes tachado (sin porcentajes).
@@ -534,10 +538,10 @@ function vitrina_temporada_html(array $t, array $lista, string $prefijo = ''): s
             . ($off ? oferta_notita_html('vitrina-off tp-oferta', $t['tema']) : '') . '</span>'
             . '<span class="vitrina-nombre">' . h($p['nombre']) . '</span>'
             . '<span class="vitrina-precio">' . dinero($precio) . ($off ? ' <s class="tp-antes"><span class="sr-only">antes </span>' . dinero((float) $p['precio_antes']) . '</s>' : '') . '</span>'
-            . ($meses ? '<span class="vitrina-meses">' . h(mp_mensualidad_texto($precio)) . '</span>' : '')
+            . ($meses && mp_alcanza($precio) ? '<span class="vitrina-meses">' . h(mp_mensualidad_texto($precio)) . '</span>' : '')
             . '</a></li>';
     }
-    $grande = '<span class="vg-hasta">Hasta</span> <span class="vg-num">' . mp_meses() . '</span> <span class="vg-txt">meses <span>con intereses</span></span>';
+    $grande = vitrina_meses_grande();
     $nombre = temporada_titulo_html($t['nombre']);
     switch ($acomodo) {
         case 'titulo':   // El nombre enorme y, encima, un sello dorado con los meses
@@ -555,7 +559,7 @@ function vitrina_temporada_html(array $t, array $lista, string $prefijo = ''): s
                     : '<h2 id="vitrina-titulo" class="vitrina-titulo">' . temporada_titulo_html($t['titulo']) . '</h2>');
     }
     $cta = '<a class="vitrina-cta" href="' . h($prefijo . ($ofertas ? 'catalogo.php?oferta=1' : 'catalogo.php')) . '">' . h($ofertas ? 'Ver ofertas' : $t['boton']) . ' <span aria-hidden="true">→</span></a>';
-    $legal = trim(($ofertas ? 'Ofertas hasta agotar existencias. ' : '') . ($meses ? 'Los intereses dependen de tu banco.' : ''));
+    $legal = trim(($ofertas ? 'Ofertas hasta agotar existencias. ' : '') . ($meses ? 'Meses sin intereses con tarjeta de crédito en compras desde ' . dinero(mp_minimo()) . '.' : ''));
     $copy = temporada_arte_html($d['arte_copy'], 'tp-c', $prefijo)
         . $cabeza
         . ($ofertas ? '<p class="tp-oferta-linea"><span class="tol-de">¡Hay ofertas de ' . h($t['de']) . '</span> <span class="tol-toda">en toda la tienda!</span></p>' : '')

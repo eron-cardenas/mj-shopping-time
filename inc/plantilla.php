@@ -5,6 +5,9 @@ require_once __DIR__ . '/mercadopago.php';
 require_once __DIR__ . '/clientes.php';
 require_once __DIR__ . '/avisos.php';
 
+/** El único código escrito dentro de la página (corre antes de pintar). El navegador lo reconoce por su huella: ver politica_contenido(). */
+const CODIGO_INICIO = '(function(d){d.classList.add("js","is-loading");try{localStorage.removeItem("mjst-modo");if(sessionStorage.getItem("mjst-aviso-chat")==="0")d.classList.add("sin-aviso-chat")}catch(e){}})(document.documentElement);';
+
 function sprite(): string
 {
     return <<<SVG
@@ -95,6 +98,8 @@ function cabecera(array $o): void
         }
         return $out;
     };
+    // Mi cuenta no se deja meter dentro de otra página; las demás, solo dentro de la propia tienda.
+    if (!headers_sent()) header('Content-Security-Policy: ' . politica_contenido($activo === 'cuenta' ? "'none'" : "'self'", CODIGO_INICIO));
     ?>
 <!doctype html>
 <html lang="es-MX" data-modo="oscuro">
@@ -125,7 +130,7 @@ function cabecera(array $o): void
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon-64.png?v=<?= v_archivo('assets/favicon-64.png') ?>" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=<?= v_archivo('assets/apple-touch-icon.png') ?>">
-  <script>(function(d){d.classList.add("js","is-loading");try{localStorage.removeItem("mjst-modo");if(sessionStorage.getItem("mjst-aviso-chat")==="0")d.classList.add("sin-aviso-chat")}catch(e){}})(document.documentElement);</script>
+  <script><?= CODIGO_INICIO ?></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600;700;800&display=swap">
@@ -283,8 +288,14 @@ function pie(): void
       </div>
       <div class="cart-foot" data-cart-foot hidden>
         <div class="cart-total"><span>Total</span><strong data-cart-total>$0</strong></div>
-        <?php if ($tarjeta && mp_meses_anuncio()): ?>
-        <p class="cart-meses"><?= icono('card') ?><span>Con tarjeta de crédito, <?= h(mp_meses_nombre()) ?>.</span></p>
+        <?php if ($tarjeta):
+            /* Barrita de meses sin intereses: se llena en escala real con el total del carrito hasta la compra mínima.
+               Mientras no se llena, el botón de tarjeta no deja pagar (la tarjeta es solo para meses sin intereses). */ ?>
+        <div class="msi" data-msi data-msi-min="<?= (int) mp_minimo() ?>" data-msi-meses="<?= mp_meses() ?>">
+          <p class="msi-titulo" data-msi-titulo><?= mp_meses() ?> meses sin intereses en compras desde <?= dinero(mp_minimo()) ?></p>
+          <div class="msi-barra" data-msi-barra role="progressbar" aria-label="Lo que llevas para pagar a meses sin intereses" aria-valuemin="0" aria-valuemax="<?= (int) mp_minimo() ?>" aria-valuenow="0"><span data-msi-relleno></span></div>
+          <p class="msi-nota" data-msi-nota>Con tarjeta de crédito, en la página segura de Mercado Pago.</p>
+        </div>
         <?php endif; ?>
         <label class="field">Tu nombre
           <input type="text" data-cart-name autocomplete="name" maxlength="60" placeholder="Para tu pedido" value="<?= h($yo_nombre) ?>">
@@ -295,15 +306,15 @@ function pie(): void
         </label>
         <button class="btn btn-primary btn-block" type="button" data-cart-send>
           <?= icono('wa', 'ico ico-fill') ?>
-          <span>Pagar con transferencia</span>
+          <span>De contado o transferencia por WhatsApp</span>
         </button>
-        <p class="cart-pay-note">Te llega tu número de pedido y te mandamos los datos para transferir por WhatsApp.</p>
+        <p class="cart-pay-note">Te llega tu número de pedido y se abre WhatsApp con tu pedido listo para mandarlo; ahí te pasamos los datos para pagar.</p>
         <?php if ($tarjeta): ?>
         <button class="btn btn-ghost btn-block" type="button" data-cart-pay<?= mp_vista_previa() ? ' data-vista-previa="' . (vista_local() ? 'casa' : 'pronto') . '"' : '' ?>>
           <?= icono('card') ?>
-          <span>Pagar con tarjeta de crédito o débito</span>
+          <span>Pagar a <?= mp_meses() ?> meses sin intereses</span>
         </button>
-        <p class="cart-pay-note" data-pay-note>Pagas en la página segura de Mercado Pago.</p>
+        <p class="cart-pay-note" data-pay-note>Llena la barrita para pagar a meses con tarjeta de crédito.</p>
         <?php endif; ?>
         <p class="cart-error" data-cart-error role="alert" hidden></p>
         <div class="cart-foot-row">
@@ -394,7 +405,7 @@ function tarjeta(array $p): string
         . '<a class="card-body" href="' . $url . '">'
         . '<h3 class="card-name">' . $nombre . '</h3>'
         . bloque_precio($p)
-        . (mp_meses_anuncio() && (float) $p['precio'] > 0 ? '<p class="card-meses">' . h(mp_mensualidad_texto((float) $p['precio'])) . '</p>' : '')
+        . (mp_meses_anuncio() && mp_alcanza((float) $p['precio']) ? '<p class="card-meses">' . h(mp_mensualidad_texto((float) $p['precio'])) . '</p>' : '')
         . '<p class="card-meta">' . h(nombre_cat($p['cat'])) . '</p>'
         . '</a></article>';
 }

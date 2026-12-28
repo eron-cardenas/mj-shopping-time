@@ -451,7 +451,7 @@ $vitrina = vitrina_productos();
         <div class="pavisos-top">
           <div>
             <h2>Vitrina de destacados <span class="tag tag-suave">Automática</span></h2>
-            <p class="pf-ayuda">Es el letrero grande de hasta arriba de la portada. A la izquierda dice en grande <strong>“Hasta <?= mp_meses() ?> meses con intereses”</strong> (cuando el pago con tarjeta está prendido; si no, dice “Piezas destacadas”). A la derecha pasan solos, uno por uno, tus <?= count($vitrina) ?> productos más caros, y también se mueven con las flechas de los lados. Se arma sola: cuando agregas o vendes algo, se actualiza. Con “Elegir temporada” la vistes de San Valentín, Día de las Madres, Navidad y más.</p>
+            <p class="pf-ayuda">Es el letrero grande de hasta arriba de la portada. A la izquierda dice en grande <strong>“<?= mp_meses() ?> meses sin intereses en compras desde <?= h(dinero(mp_minimo())) ?>”</strong> (cuando el pago con tarjeta está prendido; si no, dice “Piezas destacadas”). A la derecha pasan solos, uno por uno, tus <?= count($vitrina) ?> productos más caros, y también se mueven con las flechas de los lados. Se arma sola: cuando agregas o vendes algo, se actualiza. Con “Elegir temporada” la vistes de San Valentín, Día de las Madres, Navidad y más.</p>
           </div>
           <span class="tag <?= $datos['vitrina'] && count($vitrina) >= 2 ? 'tag-ok' : 'tag-off' ?>"><?= !$datos['vitrina'] ? 'Apagada' : (count($vitrina) >= 2 ? 'Se ve en la tienda' : 'Necesita 2 productos con foto') ?></span>
         </div>

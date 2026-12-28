@@ -37,19 +37,17 @@ function mimi_respuesta_tema(string $tema): string
     switch ($tema) {
         case 'comprar':
             if (mp_activo()) {
-                return "Así haces tu pedido:\n1. Entra al producto que te guste, elige la talla (si tiene) y la cantidad, y toca “Agregar al carrito”.\n2. Abre tu carrito (arriba a la derecha). Toca “Pagar con transferencia” (te llega tu número de pedido y por WhatsApp te mandamos los datos para transferir) o “Pagar con tarjeta” para pagar en la página segura de Mercado Pago.\n3. La entrega la acordamos contigo por WhatsApp.";
+                return "Así haces tu pedido:\n1. Entra al producto que te guste, elige la talla (si tiene) y la cantidad, y toca “Agregar al carrito”.\n2. Abre tu carrito (arriba a la derecha). Toca “De contado o transferencia por WhatsApp” (te llega tu número de pedido y se abre WhatsApp con tu pedido listo) o, si tu compra es de " . dinero(mp_minimo()) . " o más, “Pagar a " . mp_meses() . " meses sin intereses” con tarjeta de crédito.\n3. La entrega la acordamos contigo por WhatsApp.";
             }
-            return "Así haces tu pedido:\n1. Entra al producto que te guste, elige la talla (si tiene) y la cantidad, y toca “Agregar al carrito”.\n2. Abre tu carrito (arriba a la derecha) y toca “Pagar con transferencia”: te llega tu número de pedido y el mensaje de WhatsApp sale listo con tus productos y el total.\n3. Por WhatsApp te mandamos los datos para transferir y acordamos la entrega.";
+            return "Así haces tu pedido:\n1. Entra al producto que te guste, elige la talla (si tiene) y la cantidad, y toca “Agregar al carrito”.\n2. Abre tu carrito (arriba a la derecha) y toca “De contado o transferencia por WhatsApp”: te llega tu número de pedido y se abre WhatsApp con tus productos y el total.\n3. Por WhatsApp te mandamos los datos para transferir y acordamos la entrega.";
         case 'envio':
             return 'La entrega se acuerda contigo por WhatsApp cuando haces tu pedido. Escríbenos y lo platicamos.';
         case 'pago':
             if (mp_activo()) {
-                return 'Puedes pagar por transferencia: en tu carrito toca “Pagar con transferencia” y por WhatsApp te mandamos los datos. También puedes pagar con tarjeta de crédito o débito con el botón “Pagar con tarjeta” (es la página segura de Mercado Pago'
-                    . (mp_hay_meses() ? '; con tarjeta de crédito puedes pagar ' . mp_meses_nombre() . ', que dependen de tu banco' : '')
-                    . ').';
+                return 'De contado se paga por transferencia: en tu carrito toca “De contado o transferencia por WhatsApp” y ahí te mandamos los datos. En compras de ' . dinero(mp_minimo()) . ' o más también puedes pagar a ' . mp_meses() . ' meses sin intereses con tarjeta de crédito (página segura de Mercado Pago); la barrita del carrito te dice cuánto te falta.';
             }
-            return 'Se paga por transferencia: en tu carrito toca “Pagar con transferencia”, te llega tu número de pedido y por WhatsApp te mandamos los datos para transferir.'
-                . (mp_vista_previa() ? ' El pago con tarjeta (' . mp_meses_nombre() . ') llega muy pronto.' : '');
+            return 'Se paga de contado por transferencia: en tu carrito toca “De contado o transferencia por WhatsApp”, te llega tu número de pedido y ahí te mandamos los datos.'
+                . (mp_vista_previa() ? ' El pago a ' . mp_meses_nombre() . ' llega muy pronto.' : '');
         case 'lugar':
             return 'Para ubicación, horarios o entregas en persona, escríbenos por WhatsApp y te damos los detalles.';
         case 'original':
@@ -59,7 +57,7 @@ function mimi_respuesta_tema(string $tema): string
         case 'cambios':
             return 'Para cambios, devoluciones o reembolsos, escríbenos por WhatsApp.';
         case 'whatsapp':
-            return 'Puedes escribirnos con el botón de WhatsApp que está al final de la página. Si ya elegiste, en tu carrito toca “Pagar con transferencia” y manda tu pedido por WhatsApp desde ahí.';
+            return 'Puedes escribirnos con el botón de WhatsApp que está al final de la página. Si ya elegiste, en tu carrito toca “De contado o transferencia por WhatsApp” y tu pedido se manda por WhatsApp.';
     }
     return '';
 }
@@ -145,9 +143,6 @@ function mimi_basico(string $pregunta): array
         }
         $orden = $orden_precio ?: ($i['barato'] ? 'precio-asc' : ($i['palabras'] && !$aviso ? 'relevancia' : 'nuevo'));
         $lista = ordenar($lista, $orden);
-        if (!$i['barato'] && $orden === 'nuevo') {
-            usort($lista, fn($a, $b) => (int) !empty($b['destacado']) <=> (int) !empty($a['destacado']));
-        }
 
         $conteo = conteo_secciones();
         if (!$lista && count($i['cats']) === 1 && empty($conteo[$i['cats'][0]])) {
@@ -171,7 +166,7 @@ function mimi_basico(string $pregunta): array
     if ($resultado !== '') $partes[] = $resultado;
     if ($hay_productos && !array_intersect($temas, ['envio', 'pago', 'lugar', 'whatsapp'])) {
         $partes[] = in_array('comprar', $temas, true) && !$pregunta_como
-            ? 'Para pedirlo, agrégalo al carrito y toca “Pagar con transferencia”: te sale tu número de pedido y lo mandas por WhatsApp.'
+            ? 'Para pedirlo, agrégalo al carrito y toca “De contado o transferencia por WhatsApp”: te sale tu número de pedido y lo mandas por WhatsApp.'
             : 'Si alguno te gusta, agrégalo al carrito y haz tu pedido desde ahí.';
     }
 

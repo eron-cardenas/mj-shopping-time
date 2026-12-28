@@ -20,8 +20,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $error = 'Escribe tu nombre.';
         } elseif (!usuario_valido($usuario)) {
             $error = 'El usuario debe tener de 3 a 30 letras o números, sin espacios ni acentos (puede llevar punto o guion).';
-        } elseif (mb_strlen($c1) < 8) {
-            $error = 'La contraseña debe tener al menos 8 caracteres.';
+        } elseif (mb_strlen($c1) < PANEL_CLAVE_MIN) {
+            $error = 'La contraseña debe tener al menos ' . PANEL_CLAVE_MIN . ' caracteres.';
+        } elseif (clave_muy_facil($c1, [$nombre, $usuario])) {
+            $error = PANEL_CLAVE_FACIL;
         } elseif ($c1 !== $c2) {
             $error = 'Las dos contraseñas no son iguales.';
         } elseif (!guardar_cuentas([['usuario' => $usuario, 'nombre' => $nombre, 'hash' => password_hash($c1, PASSWORD_DEFAULT), 'rol' => 'admin', 'creada' => date('Y-m-d')]])) {
@@ -32,14 +34,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             ir('index.php');
         }
     } elseif ($modo === 'entrar') {
-        $espera = bloqueado_por_intentos();
+        $conocido = aparato_conocido();
+        $espera = panel_intento($conocido); // el intento se cuenta antes de revisar la contraseña
         $usuario = mb_strtolower(post_str('usuario', 30));
-        $clave = (string) ($_POST['clave'] ?? '');
+        $clave = is_string($_POST['clave'] ?? '') ? (string) ($_POST['clave'] ?? '') : '';
         $cuenta = buscar_cuenta($usuario);
         if ($espera > 0) {
             $error = "Demasiados intentos. Espera $espera minuto" . ($espera === 1 ? '' : 's') . ' y vuelve a probar.';
         } elseif ($cuenta && password_verify($clave, (string) $cuenta['hash'])) {
-            limpiar_fallos();
+            panel_intentos_limpiar($conocido);
             if (password_needs_rehash((string) $cuenta['hash'], PASSWORD_DEFAULT)) {
                 $todas = cuentas();
                 foreach ($todas as &$c) if ($c['usuario'] === $cuenta['usuario']) $c['hash'] = password_hash($clave, PASSWORD_DEFAULT);
@@ -50,7 +53,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             ir('index.php');
         } else {
             if (!$cuenta) password_verify($clave, '$2y$12$txgoe3Un/Me/a56LSIGCTuVgypAqjhctmTIiDCJujvwFivfysCcny'); // tarda lo mismo aunque el usuario no exista
-            registrar_fallo();
             $error = 'El usuario o la contraseña no son correctos.';
         }
     }
@@ -83,13 +85,13 @@ panel_cabecera($modo === 'crear' ? 'Crea tu cuenta' : 'Entrar', false);
           </label>
           <label class="pf">
             <span class="pf-label">Contraseña</span>
-            <input type="password" name="clave" required <?= $modo === 'crear' ? 'minlength="8" autocomplete="new-password"' : 'autocomplete="current-password"' ?>>
-            <?php if ($modo === 'crear'): ?><span class="pf-ayuda">Mínimo 8 caracteres.</span><?php endif; ?>
+            <input type="password" name="clave" required <?= $modo === 'crear' ? 'minlength="' . PANEL_CLAVE_MIN . '" autocomplete="new-password"' : 'autocomplete="current-password"' ?>>
+            <?php if ($modo === 'crear'): ?><span class="pf-ayuda">Mínimo <?= PANEL_CLAVE_MIN ?> caracteres.</span><?php endif; ?>
           </label>
           <?php if ($modo === 'crear'): ?>
           <label class="pf">
             <span class="pf-label">Escríbela otra vez</span>
-            <input type="password" name="clave2" required minlength="8" autocomplete="new-password">
+            <input type="password" name="clave2" required minlength="<?= PANEL_CLAVE_MIN ?>" autocomplete="new-password">
           </label>
           <?php endif; ?>
           <button type="submit" class="btn btn-primary btn-block"><?= $modo === 'crear' ? 'Crear mi cuenta y entrar' : 'Entrar' ?></button>

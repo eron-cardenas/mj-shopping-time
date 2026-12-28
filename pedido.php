@@ -120,6 +120,8 @@ if ($transferencia) {
             $wa_texto .= "Tengo una duda sobre mi pedido {$pedido['id']}.";
     }
 }
+// Recién hecho por transferencia: WhatsApp se abre solo con el pedido listo (una vez; el botón se queda por si acaso).
+$auto_wa = $transferencia && $estado === 'espera' && $nuevo && !$todas_vendidas;
 $piezas = array_sum(array_map(fn($it) => (int) $it['cantidad'], $pedido['items']));
 $con_foto = pedido_collage($pedido) !== null;
 $aqui = 'pedido.php?' . http_build_query(['id' => $pedido['id'], 'k' => $pedido['clave']]);
@@ -144,7 +146,7 @@ cabecera([
         <p class="pedido-ojo">Escríbenos por WhatsApp con tu número de pedido: hay que confirmar una de las piezas.</p>
       <?php endif; ?>
       <div class="hero-ctas">
-        <a class="btn btn-primary" href="https://wa.me/" data-wa="<?= h($wa_texto) ?>"><?= icono('wa', 'ico ico-fill') ?> <?= h($wa_boton) ?></a>
+        <a class="btn btn-primary" href="https://wa.me/" data-wa="<?= h($wa_texto) ?>"<?= $auto_wa ? ' data-wa-auto="' . h($pedido['id']) . '"' : '' ?>><?= icono('wa', 'ico ico-fill') ?> <?= h($wa_boton) ?></a>
         <?php if (!$transferencia && in_array($estado, ['creado', 'revision'], true)): ?>
           <a class="btn btn-ghost" href="<?= h($aqui) ?>"><?= icono('reset') ?> Actualizar</a>
         <?php elseif (!$transferencia && in_array($estado, ['rechazado', 'cancelado'], true)): ?>
@@ -153,6 +155,9 @@ cabecera([
           <a class="btn btn-ghost" href="catalogo.php">Seguir viendo la tienda</a>
         <?php endif; ?>
       </div>
+      <?php if ($auto_wa): ?>
+        <p class="pedido-nota pedido-abriendo" data-wa-abriendo hidden>Abriendo WhatsApp con tu pedido… Si no se abre, toca el botón de arriba.</p>
+      <?php endif; ?>
       <?php if ($transferencia && $estado === 'espera' && !$todas_vendidas): ?>
         <p class="pedido-nota">El mensaje ya va listo con tu número de pedido, tus productos y el enlace a esta página con las fotos. Solo toca enviar.</p>
       <?php endif; ?>

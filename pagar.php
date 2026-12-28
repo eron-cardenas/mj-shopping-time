@@ -14,7 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     fallo('Esta dirección solo se usa desde el carrito de la tienda.', 405);
 }
 if (!mp_activo()) {
-    fallo('El pago con tarjeta no está disponible por ahora. Toca “Pagar con transferencia” y te ayudamos.', 503);
+    fallo('El pago con tarjeta no está disponible por ahora. Toca “De contado o transferencia por WhatsApp” y te ayudamos.', 503);
 }
 $c = carrito_leer_peticion();
 $nombre = $c['nombre'];
@@ -22,6 +22,12 @@ $tel = $c['telefono'];
 $yo = $c['cliente'];
 $items = $c['items'];
 $total = $c['total'];
+
+/* ---------- La tarjeta es solo para meses sin intereses: compra mínima ---------- */
+if (!mp_alcanza((float) $total)) {
+    fallo('Para pagar a ' . mp_meses() . ' meses sin intereses tu compra debe ser de ' . dinero(mp_minimo()) . ' o más (te faltan '
+        . mp_pesos(mp_minimo() - (float) $total) . '). De contado, toca “De contado o transferencia por WhatsApp”.', 400);
+}
 
 /* ---------- Límite: nadie puede llenar la tienda de pedidos ---------- */
 if (!limite_conexion('pagar', 8, 600)) {

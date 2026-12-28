@@ -9,7 +9,9 @@ require_once __DIR__ . '/pedidos.php';
 require_once __DIR__ . '/correo.php';
 
 const MIMI_MP_BASE = 'https://api.mercadopago.com/';
-const MP_MESES = [1, 3, 6, 9, 12];
+const MP_MESES = [3, 6, 9, 12];
+/** Compra mínima de fábrica para pagar a meses sin intereses (la dueña la cambia en Ajustes). */
+const MP_MINIMO = 1000;
 
 /** ¿Se muestra el botón "Pagar con tarjeta"? */
 function mp_activo(): bool
@@ -21,17 +23,33 @@ function mp_prueba(): bool
 {
     return strncmp((string) (ajustes()['mp_token'] ?? ''), 'TEST-', 5) === 0;
 }
+/** Meses SIN intereses que se ofrecen (los mismos que la dueña activó en Mercado Pago, en "Comisiones y MSI"). */
 function mp_meses(): int
 {
     $m = (int) (ajustes()['mp_meses'] ?? 3);
     return in_array($m, MP_MESES, true) ? $m : 3;
 }
-/** ¿Se ofrecen meses en la tienda? (siempre CON intereses: los paga quien compra, no la dueña) */
+/**
+ * Compra mínima para pagar con tarjeta. La tarjeta (Mercado Pago) SOLO se usa para meses sin intereses:
+ * de contado conviene la transferencia, sin comisión (así lo acordó la dueña). Debe ser el mismo mínimo
+ * que puso en Mercado Pago.
+ */
+function mp_minimo(): float
+{
+    $m = (float) (ajustes()['mp_minimo'] ?? MP_MINIMO);
+    return $m >= 1 && $m <= 100000 ? round($m) : (float) MP_MINIMO;
+}
+/** ¿Se ofrecen meses sin intereses en la tienda? (pago con tarjeta encendido) */
 function mp_hay_meses(): bool
 {
-    return mp_activo() && mp_meses() > 1;
+    return mp_activo();
 }
-/** Cuántos meses se ofrecen en una compra (con intereses no hay monto mínimo: a la dueña no le cuesta). */
+/** ¿Esta compra alcanza para pagar a meses sin intereses con tarjeta? */
+function mp_alcanza(float $total): bool
+{
+    return round($total, 2) >= mp_minimo();
+}
+/** Cuántos meses se ofrecen en una compra. */
 function mp_meses_para(float $total): int
 {
     return mp_meses();
@@ -52,88 +70,34 @@ function mp_mostrar(): bool
 {
     return mp_activo() || mp_vista_previa();
 }
-/** ¿Se enseña el pago a meses (con intereses)? */
+/** ¿Se anuncian los meses sin intereses? */
 function mp_meses_anuncio(): bool
 {
-    return mp_mostrar() && mp_meses() > 1;
+    return mp_mostrar();
 }
 
-/**
- * Interés que cobra Mercado Pago a quien compra por pagar a meses (porcentaje sobre el precio),
- * el más bajo entre los bancos. Lo da Mercado Pago con la clave de la dueña y se guarda 12 horas.
- * Sin clave (o si Mercado Pago no lo da) es null: entonces la tienda dice "$X al mes + intereses".
- */
-function mp_interes(): ?float
-{
-    static $memo = false;
-    if ($memo !== false) return $memo;
-    $memo = null;
-    $meses = mp_meses();
-    if ($meses < 2 || (string) (ajustes()['mp_token'] ?? '') === '' || !function_exists('curl_init')) return null;
-    $guardado = leer_privado('mp-interes.php', []);
-    $vigente = ($guardado['meses'] ?? 0) === $meses && isset($guardado['tasa']) && is_numeric($guardado['tasa']);
-    $edad = time() - (int) ($guardado['cuando'] ?? 0);
-    if ($vigente && $edad < 12 * 3600) return $memo = (float) $guardado['tasa'];
-    if ($edad >= 15 * 60) {
-        // Se marca antes de preguntar, para que dos visitas al mismo tiempo no le pregunten las dos a Mercado Pago.
-        guardar_privado('mp-interes.php', ['meses' => $guardado['meses'] ?? $meses, 'tasa' => $guardado['tasa'] ?? null, 'cuando' => time()]);
-        $tasa = mp_interes_preguntar($meses);
-        if ($tasa !== null) {
-            guardar_privado('mp-interes.php', ['meses' => $meses, 'tasa' => $tasa, 'cuando' => time()]);
-            return $memo = $tasa;
-        }
-    }
-    // Si Mercado Pago no contestó, sirve el último dato hasta por 7 días.
-    return $memo = ($vigente && $edad < 7 * 86400) ? (float) $guardado['tasa'] : null;
-}
-/** Pregunta a Mercado Pago las mensualidades de una compra de $1,000 con Visa y Mastercard de crédito. */
-function mp_interes_preguntar(int $meses): ?float
-{
-    $menor = null;
-    foreach (['visa', 'master'] as $marca) {
-        $r = mp_llamar('GET', 'v1/payment_methods/installments?' . http_build_query([
-            'amount' => 1000, 'payment_method_id' => $marca, 'payment_type_id' => 'credit_card',
-        ]), null, null, 5);
-        if ($r['http'] !== 200 || !is_array($r['datos'])) continue;
-        foreach ($r['datos'] as $opcion) {
-            foreach ((array) ($opcion['payer_costs'] ?? []) as $c) {
-                if ((int) ($c['installments'] ?? 0) !== $meses) continue;
-                $tasa = (float) ($c['installment_rate'] ?? 0);
-                // 0% sería una promoción del banco (sin intereses): no se anuncia como el interés normal.
-                if ($tasa > 0 && $tasa < 80 && ($menor === null || $tasa < $menor)) $menor = round($tasa, 2);
-            }
-        }
-    }
-    return $menor;
-}
 /** "$366.67" o "$367": cantidad de dinero con centavos solo si hacen falta. */
 function mp_pesos(float $n): string
 {
     $n = round($n, 2);
     return fmod($n, 1.0) > 0.004 ? '$' . number_format($n, 2, '.', ',') : dinero(round($n));
 }
-/**
- * Lo que se paga cada mes con intereses.
- * ['meses' => 3, 'cuota' => '$366.67', 'exacta' => true] si Mercado Pago dio el interés;
- * si no, 'cuota' es el precio entre los meses y 'exacta' es false (se muestra "+ intereses").
- */
+/** Lo que se paga cada mes: el precio entre los meses, sin intereses. ['meses' => 3, 'cuota' => '$333.33'] */
 function mp_mensualidad(float $precio): array
 {
     $meses = max(1, mp_meses());
-    $tasa = mp_interes();
-    $total = $tasa !== null ? $precio * (1 + $tasa / 100) : $precio;
-    return ['meses' => $meses, 'cuota' => mp_pesos($total / $meses), 'exacta' => $tasa !== null];
+    return ['meses' => $meses, 'cuota' => mp_pesos($precio / $meses)];
 }
-/** Texto corto: "3 meses desde $366.67 con intereses" o "3 meses de $333.33 + intereses". */
+/** Texto corto: "3 meses sin intereses de $333.33". */
 function mp_mensualidad_texto(float $precio): string
 {
     $m = mp_mensualidad($precio);
-    return $m['exacta'] ? $m['meses'] . ' meses desde ' . $m['cuota'] . ' con intereses' : $m['meses'] . ' meses de ' . $m['cuota'] . ' + intereses';
+    return $m['meses'] . ' meses sin intereses de ' . $m['cuota'];
 }
-/** "hasta 3 meses con intereses" */
+/** "3 meses sin intereses en compras desde $1,000" */
 function mp_meses_nombre(): string
 {
-    return 'hasta ' . mp_meses() . ' meses con intereses';
+    return mp_meses() . ' meses sin intereses en compras desde ' . dinero(mp_minimo());
 }
 
 /**
@@ -230,7 +194,8 @@ function mp_crear_cobro(array $pedido): string
         $centavos = (int) round((float) $it['precio'] * 100);
         $cantidad = max(1, (int) $it['cantidad']);
         $item = [
-            'external_code' => mb_substr((string) $it['id'], 0, 60),
+            // Mercado Pago rechaza el cobro completo si este código pasa de 30 letras (varios productos tienen más).
+            'external_code' => mb_substr((string) $it['id'], 0, 30),
             'title' => mb_substr($it['nombre'] . ($it['talla'] !== '' ? ' (talla ' . $it['talla'] . ')' : ''), 0, 150),
             'quantity' => $cantidad,
             'unit_price' => mp_monto($centavos / 100),
@@ -246,9 +211,10 @@ function mp_crear_cobro(array $pedido): string
     $config = [
         'statement_descriptor' => 'MJ SHOPPING',
         'payment_method' => [
-            // Tarjetas de crédito y débito (y saldo de Mercado Pago). Efectivo y transferencias se atienden por WhatsApp.
-            'not_allowed_types' => ['ticket', 'atm', 'bank_transfer'],
-            // Hasta los meses que eligió la dueña, con intereses (los paga quien compra).
+            // Solo tarjeta de crédito: la tarjeta es para meses sin intereses. Débito, saldo, efectivo y
+            // transferencias no dan meses; de contado se paga por transferencia (WhatsApp), sin comisión.
+            'not_allowed_types' => ['ticket', 'atm', 'bank_transfer', 'debit_card', 'prepaid_card', 'account_money'],
+            // Hasta los meses sin intereses que la dueña activó en Mercado Pago.
             'max_installments' => mp_meses_para((float) $pedido['total']),
         ],
     ];
@@ -287,8 +253,10 @@ function mp_es_orden(string $id): bool
 }
 
 /** Traduce el estado del cobro de Mercado Pago al de la tienda. null = todavía no paga (se queda como está). */
-function mp_estado(string $status): ?string
+function mp_estado(string $status, string $detalle = '', string $pago = ''): ?string
 {
+    // ¿El último intento de pago no pasó? (tarjeta rechazada por el banco o por Mercado Pago)
+    $intento_fallo = in_array($pago, ['failed', 'rejected', 'canceled', 'cancelled'], true);
     switch ($status) {
         case 'processed': return 'pagado';
         case 'failed': return 'rechazado';
@@ -297,7 +265,15 @@ function mp_estado(string $status): ?string
         case 'refunded':
         case 'charged_back': return 'reembolsado';
         case 'created': return null;
-        default: return 'revision'; // processing, action_required y cualquier otro: que la dueña lo revise
+        case 'action_required':
+            // Con la tarjeta rechazada, Mercado Pago deja el cobro abierto ("waiting_payment") para que
+            // la persona pruebe con otra tarjeta: eso es un rechazo, no un pago en revisión.
+            if ($intento_fallo) return 'rechazado';
+            if (in_array($detalle, ['waiting_payment', 'waiting_transfer'], true)) return null; // todavía no paga
+            return 'revision'; // waiting_capture y lo demás: que la dueña lo revise
+        default:
+            if ($intento_fallo) return 'rechazado';
+            return 'revision'; // processing (in_process, pending_review_manual) y cualquier otro
     }
 }
 
@@ -358,7 +334,7 @@ function mp_revisar_pendientes(int $maximo = 3): void
     foreach (array_reverse(pedidos_todos()) as $p) {
         // Pocos y rápido: que el panel nunca se quede esperando a Mercado Pago.
         if ($cuantos >= $maximo || microtime(true) - $inicio > 6) break;
-        if (pedido_es_transferencia($p) || !in_array($p['estado'] ?? '', ['creado', 'revision'], true)) continue;
+        if (pedido_es_transferencia($p) || !in_array($p['estado'] ?? '', ['creado', 'revision', 'rechazado'], true)) continue;
         if ($ahora - (int) strtotime((string) $p['creado']) > 3 * 86400) continue;
         if ($ahora - (int) ($p['revisado'] ?? 0) < 120) continue;
         pedido_cambiar($p['id'], ['revisado' => $ahora]);
@@ -373,13 +349,13 @@ function mp_aplicar_orden(array $orden, ?string $pedido_id): ?array
     $ref = (string) ($orden['external_reference'] ?? '');
     $orden_id = (string) ($orden['id'] ?? '');
     if ($ref === '' || !mp_es_orden($orden_id) || ($pedido_id !== null && $ref !== $pedido_id)) return null;
-    $nuevo = mp_estado((string) ($orden['status'] ?? ''));
     // El pago que cuenta: el último aprobado, o si no hay, el último intento.
     $pago = [];
     foreach ((array) ($orden['transactions']['payments'] ?? []) as $t) {
         if (!is_array($t)) continue;
         if (($t['status'] ?? '') === 'processed' || !$pago || ($pago['status'] ?? '') !== 'processed') $pago = $t;
     }
+    $nuevo = mp_estado((string) ($orden['status'] ?? ''), (string) ($orden['status_detail'] ?? ''), (string) ($pago['status'] ?? ''));
     // El número de operación que la dueña ve en su Mercado Pago.
     $operacion = $pago['reference']['id'] ?? ($pago['reference_id'] ?? ($pago['id'] ?? ''));
     $operacion = is_scalar($operacion) ? mb_substr((string) $operacion, 0, 40) : '';

@@ -116,10 +116,13 @@ cabecera([
         <div class="pdp-meses">
           <?= icono('card') ?>
           <p>
-            <span class="pdp-meses-linea"><strong><?= $m_pdp['meses'] ?> meses <?= $m_pdp['exacta'] ? 'desde' : 'de' ?> <?= h($m_pdp['cuota']) ?></strong> <?= $m_pdp['exacta'] ? 'con intereses' : '+ intereses' ?></span>
-            <span class="pdp-meses-nota"><?= $m_pdp['exacta']
-              ? 'Con tarjeta de crédito. El interés cambia según tu banco; el tuyo lo ves en Mercado Pago antes de pagar.'
-              : 'Con tarjeta de crédito. Los intereses dependen de tu banco y los ves en Mercado Pago antes de pagar.' ?></span>
+            <?php if (mp_alcanza((float) $p['precio'])): ?>
+            <span class="pdp-meses-linea"><strong><?= $m_pdp['meses'] ?> meses sin intereses</strong> de <?= h($m_pdp['cuota']) ?></span>
+            <span class="pdp-meses-nota">Con tarjeta de crédito, en la página segura de Mercado Pago.</span>
+            <?php else: ?>
+            <span class="pdp-meses-linea"><strong><?= $m_pdp['meses'] ?> meses sin intereses</strong> en compras desde <?= h(dinero(mp_minimo())) ?></span>
+            <span class="pdp-meses-nota">Junta <?= h(dinero(mp_minimo())) ?> en tu carrito y paga a <?= $m_pdp['meses'] ?> meses sin intereses con tarjeta de crédito.</span>
+            <?php endif; ?>
           </p>
         </div>
         <?php endif; ?>
@@ -158,7 +161,7 @@ cabecera([
           <li><?= icono('check') ?> Resolvemos tus dudas por WhatsApp</li>
           <?php if ($tallas): ?><li><?= icono('check') ?> Te ayudamos a elegir tu talla</li><?php endif; ?>
           <?php if (mp_mostrar()): ?>
-          <li><?= icono('check') ?> Paga por transferencia (te mandamos los datos por WhatsApp) o con tarjeta de crédito o débito<?= mp_meses_anuncio() ? ', ' . h(mp_meses_nombre()) : '' ?></li>
+          <li><?= icono('check') ?> Paga de contado por transferencia (te mandamos los datos por WhatsApp) o a <?= h(mp_meses_nombre()) ?> con tarjeta de crédito</li>
           <li><?= icono('check') ?> La entrega se acuerda contigo por WhatsApp</li>
           <?php else: ?>
           <li><?= icono('check') ?> Pago y entrega se acuerdan contigo</li>

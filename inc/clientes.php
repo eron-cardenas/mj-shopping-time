@@ -106,6 +106,7 @@ function cliente_clave_valida(string $clave): bool
     $n = mb_strlen($clave);
     return $n >= CLIENTE_CLAVE_MIN && $n <= CLIENTE_CLAVE_MAX;
 }
+const CLIENTE_CLAVE_FACIL = 'Esa contraseña es muy fácil de adivinar. Usa otra: por ejemplo, dos palabras y un número.';
 /** Revisa la contraseña sin decir si el correo existe (tarda lo mismo en los dos casos). */
 function cliente_revisar_clave(?array $c, string $clave): bool
 {

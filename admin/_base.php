@@ -6,7 +6,7 @@ require dirname(__DIR__) . '/inc/app.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: frame-ancestors 'none'");
+header('Content-Security-Policy: ' . politica_contenido("'none'"));
 
 ini_set('session.use_strict_mode', '1');
 session_name('mimi_panel');
@@ -31,13 +31,12 @@ function hay_clave(): bool
 }
 function sesion_iniciada(): bool
 {
-    return !empty($_SESSION['cuenta']) && (time() - (int) ($_SESSION['ultimo'] ?? 0)) < 8 * 3600
-        && buscar_cuenta((string) $_SESSION['cuenta']) !== null;
+    return cuenta_de_sesion($_SESSION) !== null;
 }
 /** La cuenta con la que se entró al panel. */
 function cuenta_actual(): ?array
 {
-    return empty($_SESSION['cuenta']) ? null : buscar_cuenta((string) $_SESSION['cuenta']);
+    return cuenta_de_sesion($_SESSION);
 }
 function requiere_sesion(): void
 {
@@ -46,6 +45,7 @@ function requiere_sesion(): void
         exit;
     }
     $_SESSION['ultimo'] = time();
+    if (!aparato_conocido()) aparato_recordar(cuenta_actual());
     tienda_anotar_host();
 }
 function token(): string
@@ -69,47 +69,60 @@ function envio_demasiado_grande(): bool
 {
     return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
 }
-/* ---------- Límite de intentos al entrar (5 cada 15 minutos por conexión) ---------- */
-const MIMI_INTENTOS = 5;
-const MIMI_VENTANA = 900;
-function clave_intento(): string
+/* ---------- Aparatos conocidos ----------
+   Al entrar, el navegador guarda una marca firmada que dura medio año. Si alguien intenta adivinar la contraseña
+   desde muchas conexiones a la vez, la entrada se detiene para todos MENOS para los aparatos que ya conoce la tienda:
+   así la dueña no se queda fuera de su propio panel. Si cambia la contraseña, las marcas viejas dejan de servir. */
+const APARATO_COOKIE = 'mimi_aparato';
+const APARATO_DIAS = 180;
+function aparato_firma(array $c, int $vence): string
 {
-    return hash('sha256', (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    return hash_hmac('sha256', 'aparato|' . $vence, (string) $c['hash']);
 }
-function intentos_vigentes(): array
+function aparato_conocido(): bool
 {
-    $todos = leer_privado('intentos.php', []);
-    $ahora = time();
-    return array_filter($todos, fn($r) => is_array($r) && ($ahora - (int) ($r[1] ?? 0)) < MIMI_VENTANA);
+    $v = (string) ($_COOKIE[APARATO_COOKIE] ?? '');
+    if (!preg_match('/^(\d{10})\.([a-f0-9]{64})$/', $v, $m) || (int) $m[1] < time()) return false;
+    foreach (cuentas() as $c) if (hash_equals(aparato_firma($c, (int) $m[1]), $m[2])) return true;
+    return false;
 }
-function bloqueado_por_intentos(): int
+function aparato_recordar(array $c): void
 {
-    $r = intentos_vigentes()[clave_intento()] ?? null;
-    if (!$r || (int) $r[0] < MIMI_INTENTOS) return 0;
-    return max(1, (int) ceil((MIMI_VENTANA - (time() - (int) $r[1])) / 60));
+    $vence = time() + APARATO_DIAS * 86400;
+    $p = session_get_cookie_params();
+    setcookie(APARATO_COOKIE, $vence . '.' . aparato_firma($c, $vence), ['expires' => $vence, 'path' => $p['path'],
+        'httponly' => true, 'samesite' => 'Strict', 'secure' => $p['secure']]);
 }
-function registrar_fallo(): void
+/**
+ * Lo que decide a dónde llega el dinero o quién entra al panel (WhatsApp de los pedidos, clave de Mercado Pago, cuentas)
+ * pide otra vez la contraseña: si alguien encuentra el panel abierto, no lo puede cambiar. Regresa '' si es correcta.
+ */
+function confirmar_clave(): string
 {
-    $todos = intentos_vigentes();
-    $k = clave_intento();
-    $r = $todos[$k] ?? [0, time()];
-    $todos[$k] = [(int) $r[0] + 1, (int) $r[1]];
-    guardar_privado('intentos.php', $todos);
+    require_once dirname(__DIR__) . '/inc/pedidos.php';
+    if (!limite_conexion('confirmar', 10, 900)) return 'Hubo muchos intentos. Espera unos minutos y vuelve a probar.';
+    $yo = cuenta_actual();
+    $clave = $_POST['actual'] ?? '';
+    return $yo && is_string($clave) && password_verify($clave, (string) $yo['hash']) ? '' : 'La contraseña actual no es correcta.';
 }
-function limpiar_fallos(): void
+function campo_confirmar(string $ayuda): string
 {
-    $todos = intentos_vigentes();
-    unset($todos[clave_intento()]);
-    guardar_privado('intentos.php', $todos);
+    return '<label class="pf"><span class="pf-label">Tu contraseña del panel</span>'
+        . '<input type="password" name="actual" required autocomplete="current-password"><span class="pf-ayuda">' . h($ayuda) . '</span></label>';
 }
 function iniciar_sesion(string $usuario): void
 {
     session_regenerate_id(true);
     unset($_SESSION['duena']);
+    $c = buscar_cuenta($usuario);
     $_SESSION['cuenta'] = $usuario;
+    $_SESSION['marca'] = $c ? marca_cuenta($c) : '';
     $_SESSION['ultimo'] = time();
+    if ($c) aparato_recordar($c);
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
+const PANEL_CLAVE_MIN = 10; // para contraseñas nuevas; las que ya existen siguen sirviendo
+const PANEL_CLAVE_FACIL = 'Esa contraseña es de las que se adivinan primero. Usa otra: por ejemplo, tres palabras que no tengan que ver entre sí y un número.';
 function ir(string $url): void
 {
     header('Location: ' . $url, true, 303);

@@ -5,16 +5,12 @@ require __DIR__ . '/inc/plantilla.php';
 require_once __DIR__ . '/inc/avisos.php';
 
 $todos = productos_visibles();
-$destacados = array_slice(ordenar(filtrar(['destacado' => 1]), 'nuevo'), 0, 8);
+$destacados = productos_destacados(8);
 $ofertas = ordenar(filtrar(['oferta' => 1]), 'nuevo');
 
-/* Fotos de la portada: una bolsa, un kit y algo de hombre (de los destacados si hay). */
-$elegir = function (array $f) use ($todos): ?array {
-    $lista = array_filter(filtrar($f + ['destacado' => 1]), fn($p) => !empty($p['fotos']));
-    if (!$lista) $lista = array_filter(filtrar($f), fn($p) => !empty($p['fotos']));
-    if (!$lista) return null;
-    usort($lista, fn($a, $b) => count($b['fotos']) <=> count($a['fotos']));
-    return $lista[0];
+/* Fotos de la portada: una bolsa, un kit y algo de hombre (lo más caro de cada uno). */
+$elegir = function (array $f): ?array {
+    return productos_destacados(1, filtrar($f))[0] ?? null;
 };
 $portada = array_values(array_filter([
     $elegir(['cat' => 'bolsas', 'depto' => 'mujer']),
@@ -78,7 +74,7 @@ cabecera([
           <p class="eyebrow">Productos originales · Mujer y hombre</p>
           <h1 class="hero-title">Bolsas, perfumes y ropa <em>originales</em>.</h1>
           <p class="lead"><?= mp_mostrar()
-            ? 'Bolsas, kits de perfume, cremas, ropa y calzado. Arma tu carrito y paga por transferencia o con tarjeta' . (mp_meses_anuncio() ? ' (' . mp_meses_nombre() . ')' : '') . '.'
+            ? 'Bolsas, kits de perfume, cremas, ropa y calzado. Arma tu carrito y paga de contado por transferencia, o a ' . mp_meses_nombre() . '.'
             : 'Bolsas, kits de perfume, cremas, ropa y calzado. Arma tu carrito y paga por transferencia: te mandamos los datos por WhatsApp.' ?></p>
           <div class="hero-ctas">
             <a class="btn btn-primary" href="catalogo.php">Ver toda la tienda</a>
@@ -143,7 +139,7 @@ cabecera([
             <p class="eyebrow">Selección de la tienda</p>
             <h2 id="destacados-titulo">Destacados</h2>
           </div>
-          <a class="link-arrow" href="catalogo.php">Ver todo →</a>
+          <a class="link-arrow" href="<?= h(url_catalogo(['orden' => 'precio-desc'])) ?>">Ver todo →</a>
         </div>
         <?= rejilla($destacados) ?>
       </div>
@@ -181,9 +177,9 @@ cabecera([
           <li class="step">
             <span class="step-num">02</span>
             <?php if (mp_mostrar()): ?>
-            <div><h3>Elige cómo pagar</h3><p>En el carrito toca “Pagar con transferencia” y te llega tu número de pedido; por WhatsApp te mandamos los datos para transferir. O toca “Pagar con tarjeta” para pagar con crédito o débito en la página segura de Mercado Pago<?= mp_meses_anuncio() ? ' (' . h(mp_meses_nombre()) . ')' : '' ?>.</p></div>
+            <div><h3>Elige cómo pagar</h3><p>De contado: en el carrito toca “De contado o transferencia por WhatsApp”, te llega tu número de pedido y se abre WhatsApp para mandarlo; ahí te pasamos los datos. A meses: si tu compra es de <?= h(dinero(mp_minimo())) ?> o más, toca “Pagar a <?= mp_meses() ?> meses sin intereses” y paga con tarjeta de crédito en la página segura de Mercado Pago.</p></div>
             <?php else: ?>
-            <div><h3>Pide y transfiere</h3><p>En el carrito toca “Pagar con transferencia”: te llega tu número de pedido con fotos y por WhatsApp te mandamos los datos para transferir.</p></div>
+            <div><h3>Pide y transfiere</h3><p>En el carrito toca “De contado o transferencia por WhatsApp”: te llega tu número de pedido con fotos y se abre WhatsApp para mandarlo; ahí te pasamos los datos para transferir.</p></div>
             <?php endif; ?>
           </li>
           <li class="step">

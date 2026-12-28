@@ -27,9 +27,24 @@ Options -Indexes
   </IfModule>
 </FilesMatch>
 
+# ----- MJ Shopping Time: respaldos, registros, claves y notas nunca se sirven, aunque alguien los suba por error -----
+<FilesMatch "(?i)(^error_log$|~$|\.(md|sql|sqlite|db|bak|old|orig|save|swp|swo|log|lock|zip|rar|7z|tar|gz|tgz|bz2|ini|conf|cfg|env|ya?ml|toml|json|pem|key|crt|p12|sh|inc|dist|phar|phtml)$|\.(bak|old|orig|save|copy|copia)\.[^.]*$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
 # ----- MJ Shopping Time: la carpeta de fotos originales del celular no se publica ni se sirve -----
 <IfModule mod_alias.c>
   RedirectMatch 403 "(?i)/imagenes[ _-]de[ _-]los[ _-]productos(/|$)"
+  # Carpetas de trabajo que nunca deben estar en internet (y si un día se suben por error, no se abren)
+  RedirectMatch 403 "(?i)^/(id[ _-]de[ _-]cliente|_[^/]*)(/|$)"
+  # Nada que esté dentro de una carpeta escondida (.git, .claude…), menos la que usa el candado de la página
+  RedirectMatch 403 "/\.(?!well-known(/|$))"
 </IfModule>
 
 # ----- Cache duration -----
@@ -118,7 +133,7 @@ Options -Indexes
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
 </IfModule>
 <IfModule mod_headers.c>
-  Header always set Strict-Transport-Security "max-age=15552000" "expr=%{HTTPS} == 'on'"
+  Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   Header always unset X-Powered-By
 </IfModule>

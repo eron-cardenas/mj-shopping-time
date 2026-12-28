@@ -13,13 +13,24 @@ require __DIR__ . '/inc/plantilla.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: frame-ancestors 'none'");
 header('Referrer-Policy: no-referrer'); // el enlace para cambiar la contraseña no se comparte con otras páginas
 
 function cuenta_ir(string $url): void
 {
     header('Location: ' . $url, true, 303);
     exit;
+}
+/** Manda a la otra página de inmediato y sigue trabajando por detrás (por ejemplo, mandando un correo). */
+function cuenta_ir_y_seguir(string $url): void
+{
+    ignore_user_abort(true);
+    header('Location: ' . $url, true, 303);
+    header('Content-Length: 0');
+    header('Connection: close');
+    if (function_exists('fastcgi_finish_request')) { fastcgi_finish_request(); return; }
+    if (function_exists('litespeed_finish_request')) { litespeed_finish_request(); return; }
+    while (ob_get_level() > 0) @ob_end_flush();
+    flush();
 }
 function cuenta_post(string $k, int $max = 200): string
 {
@@ -46,7 +57,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     } elseif ($accion === 'entrar' && !$yo) {
         $correo = cliente_limpiar_correo(cuenta_post('correo', 120));
         $lleno['correo'] = $correo;
-        if (!limite_conexion('entrar', 10, 900)) {
+        // Por conexión y también por cuenta: así no sirve intentar desde muchos lugares a la vez.
+        if (!limite_conexion('entrar', 10, 900) || ($correo !== '' && !limite_contar('entrarcuenta', $correo, 30, 3600))) {
             $error = 'Hubo muchos intentos. Espera unos minutos e intenta de nuevo.';
         } else {
             $c = $correo !== '' ? cliente_buscar_correo($correo) : null;
@@ -57,9 +69,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 cliente_iniciar($c);
                 cuenta_ir($volver === 'compras' ? 'compras.php' : 'cuenta.php');
             }
-            $error = $c && (string) ($c['hash'] ?? '') === ''
-                ? (google_listo() ? 'Esa cuenta entra con Google: toca “Continuar con Google”.' : 'Esa cuenta no tiene contraseña. Toca “¿Olvidaste tu contraseña?” para ponerle una.')
-                : 'El correo o la contraseña no coinciden.';
+            // El mismo mensaje siempre: no se dice si ese correo tiene cuenta ni cómo entra.
+            $error = 'El correo o la contraseña no coinciden.' . (google_listo() ? ' Si creaste tu cuenta con Google, toca “Continuar con Google”.' : '');
         }
     } elseif ($accion === 'crear' && !$yo) {
         $vista = 'crear';
@@ -71,6 +82,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (mb_strlen($nombre) < 2) $error = 'Escribe tu nombre.';
         elseif ($correo === '') $error = 'Revisa tu correo: parece que le falta algo.';
         elseif (!cliente_clave_valida($clave)) $error = 'Tu contraseña debe tener al menos ' . CLIENTE_CLAVE_MIN . ' letras o números.';
+        elseif (clave_muy_facil($clave, [$nombre, strtok($correo, '@')])) $error = CLIENTE_CLAVE_FACIL;
         elseif (!limite_conexion('registro', 6, 3600)) $error = 'Hubo muchos intentos. Espera un rato e intenta de nuevo.';
         else {
             $c = cliente_crear($nombre, $correo, $clave);
@@ -89,8 +101,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         elseif (!correo_listo()) $error = 'sin-correo';
         elseif (!limite_conexion('olvide', 5, 3600)) $error = 'Hubo muchos intentos. Espera un rato e intenta de nuevo.';
         else {
+            // Se contesta primero y el correo sale después. Mismo mensaje y misma espera haya o no cuenta,
+            // para no revelar quién tiene cuenta. Máximo 3 correos por hora a la misma persona.
+            cuenta_ir_y_seguir('cuenta.php?listo=enlace');
             $c = cliente_buscar_correo($correo);
-            if ($c) {
+            if ($c && limite_contar('olvidecorreo', $correo, 3, 3600)) {
                 $url = cliente_enlace_clave($c, 1);
                 $nombre1 = explode(' ', (string) $c['nombre'])[0];
                 $col = CORREO_COLORES;
@@ -104,8 +119,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $texto = "Hola $nombre1:\n\nPediste cambiar la contraseña de tu cuenta en " . TIENDA_NOMBRE . ". Abre este enlace para elegir una nueva (sirve una vez y vence en 1 hora):\n$url\n\nSi no fuiste tú, ignora este correo.";
                 correo_enviar(correo_config(), $c['correo'], 'Cambia tu contraseña — ' . TIENDA_NOMBRE, $html, $texto, correo_logo());
             }
-            // Mismo mensaje haya o no cuenta, para no revelar quién tiene cuenta.
-            cuenta_ir('cuenta.php?listo=enlace');
+            exit;
         }
     } elseif ($accion === 'restablecer' && !$yo) {
         $por_enlace = cliente_por_enlace(cuenta_post('enlace', 120));
@@ -113,6 +127,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $clave = cuenta_post('clave', CLIENTE_CLAVE_MAX + 1);
         if (!$por_enlace) $error = 'Este enlace ya no sirve. Pide uno nuevo.';
         elseif (!cliente_clave_valida($clave)) $error = 'Tu contraseña debe tener al menos ' . CLIENTE_CLAVE_MIN . ' letras o números.';
+        elseif (clave_muy_facil($clave, [$por_enlace['nombre'], strtok((string) $por_enlace['correo'], '@')])) $error = CLIENTE_CLAVE_FACIL;
         else {
             $c = cliente_poner_clave($por_enlace, $clave);
             if ($c) {
@@ -132,8 +147,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     } elseif ($accion === 'clave' && $yo) {
         $nueva = cuenta_post('nueva', CLIENTE_CLAVE_MAX + 1);
         $sin_clave = (string) ($yo['hash'] ?? '') === ''; // entra con Google: puede ponerse una contraseña
-        if (!$sin_clave && !cliente_revisar_clave($yo, cuenta_post('actual', CLIENTE_CLAVE_MAX))) $error = 'Tu contraseña actual no coincide.';
+        if (!limite_conexion('confirmar', 10, 900)) $error = 'Hubo muchos intentos. Espera unos minutos e intenta de nuevo.';
+        elseif (!$sin_clave && !cliente_revisar_clave($yo, cuenta_post('actual', CLIENTE_CLAVE_MAX))) $error = 'Tu contraseña actual no coincide.';
         elseif (!cliente_clave_valida($nueva)) $error = 'Tu contraseña nueva debe tener al menos ' . CLIENTE_CLAVE_MIN . ' letras o números.';
+        elseif (clave_muy_facil($nueva, [$yo['nombre'], strtok((string) $yo['correo'], '@')])) $error = CLIENTE_CLAVE_FACIL;
         elseif ($c = cliente_poner_clave($yo, $nueva)) {
             cliente_iniciar($c); // esta sesión sigue abierta; las de otros aparatos se cierran
             cuenta_ir('cuenta.php?listo=clave');
@@ -143,10 +160,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         cuenta_ir('cuenta.php?listo=salir');
     } elseif ($accion === 'borrar' && $yo) {
         $sin_clave = (string) ($yo['hash'] ?? '') === '';
-        $confirmo = $sin_clave
+        $puede = limite_conexion('confirmar', 10, 900);
+        $confirmo = $puede && ($sin_clave
             ? hash_equals((string) $yo['correo'], mb_strtolower(trim(cuenta_post('confirmar', 120))))
-            : cliente_revisar_clave($yo, cuenta_post('clave', CLIENTE_CLAVE_MAX));
-        if (!$confirmo) $error = $sin_clave ? 'El correo no coincide. Tu cuenta no se borró.' : 'Tu contraseña no coincide. Tu cuenta no se borró.';
+            : cliente_revisar_clave($yo, cuenta_post('clave', CLIENTE_CLAVE_MAX)));
+        if (!$puede) $error = 'Hubo muchos intentos. Espera unos minutos e intenta de nuevo.';
+        elseif (!$confirmo) $error = $sin_clave ? 'El correo no coincide. Tu cuenta no se borró.' : 'Tu contraseña no coincide. Tu cuenta no se borró.';
         elseif (cliente_borrar($yo['id'])) {
             cliente_salir();
             cuenta_ir('cuenta.php?listo=borrada');

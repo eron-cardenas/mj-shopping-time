@@ -10,6 +10,7 @@ if (!in_array($estado, ['visibles', 'ocultos', 'agotados'], true)) $estado = '';
 $q = mb_substr(param('q'), 0, 60);
 
 $todos = ordenar(todos_los_productos(), 'nuevo');
+$destacados = array_flip(array_column(productos_destacados(8), 'id')); // los mismos del inicio: se eligen solos
 $conteo = ['' => count($todos), 'mujer' => 0, 'hombre' => 0];
 $ocultos = 0;
 $agotados = 0;
@@ -91,7 +92,7 @@ panel_cabecera('Productos');
             <span class="plist-tags">
               <span class="tag <?= $en_tienda ? 'tag-ok' : 'tag-off' ?>"><?= $quedan === 0 ? 'Agotado' : ($visible ? 'Visible' : 'Oculto') ?></span>
               <span class="tag tag-suave"><?= $quedan ?> pieza<?= $quedan === 1 ? '' : 's' ?></span>
-              <?php if (!empty($p['destacado'])): ?><span class="tag">Destacado</span><?php endif; ?>
+              <?php if (isset($destacados[$p['id']])): ?><span class="tag">Destacado</span><?php endif; ?>
               <span class="tag tag-suave"><?= count($p['fotos'] ?? []) ?> foto<?= count($p['fotos'] ?? []) === 1 ? '' : 's' ?></span>
             </span>
           </div>

@@ -52,16 +52,17 @@ function carrito_leer_peticion(): array
     if (!is_array($entrada) || !is_array($entrada['carrito'] ?? null)) {
         fallo('No pude leer tu carrito. Recarga la página e intenta de nuevo.', 400);
     }
+    $txt = fn($v): string => is_string($v) || is_int($v) ? (string) $v : ''; // lo que no sea texto (listas y cosas raras) no cuenta
     /* Trampa para programas automáticos: un espacio escondido del carrito que una persona nunca ve ni llena. */
-    if (trim((string) ($entrada['sitio'] ?? '')) !== '') {
+    if (trim($txt($entrada['sitio'] ?? '')) !== '' || is_array($entrada['sitio'] ?? '')) {
         fallo('No se pudo registrar tu pedido. Recarga la página e intenta de nuevo, o escríbenos por WhatsApp.', 400);
     }
 
     /* Datos de quien compra (el nombre es opcional). */
-    $nombre = trim(preg_replace('/\s+/u', ' ', preg_replace('/[\x00-\x1F\x7F<>]/u', '', (string) ($entrada['nombre'] ?? '')) ?? '') ?? '');
+    $nombre = trim(preg_replace('/\s+/u', ' ', preg_replace('/[\x00-\x1F\x7F<>]/u', '', $txt($entrada['nombre'] ?? '')) ?? '') ?? '');
     $nombre = mb_substr($nombre, 0, 60);
     if (mb_strlen($nombre) < 2) $nombre = '';
-    $tel = preg_replace('/\D/', '', (string) ($entrada['telefono'] ?? '')) ?? '';
+    $tel = preg_replace('/\D/', '', $txt($entrada['telefono'] ?? '')) ?? '';
     if (strlen($tel) === 13 && strncmp($tel, '521', 3) === 0) $tel = substr($tel, 3);
     if (strlen($tel) === 12 && strncmp($tel, '52', 2) === 0) $tel = substr($tel, 2);
     if (strlen($tel) !== 10) $tel = '';
@@ -79,17 +80,17 @@ function carrito_leer_peticion(): array
     $por_producto = [];
     foreach (array_slice($entrada['carrito'], 0, 30) as $c) {
         if (!is_array($c)) continue;
-        $p = buscar_producto((string) ($c['id'] ?? ''));
+        $p = buscar_producto($txt($c['id'] ?? ''));
         if (!$p || (float) $p['precio'] <= 0) {
-            $antes = buscar_producto((string) ($c['id'] ?? ''), true);
+            $antes = buscar_producto($txt($c['id'] ?? ''), true);
             fallo($antes ? '“' . $antes['nombre'] . '” ya se vendió o ya no está a la venta. Quítalo de tu carrito e intenta de nuevo.'
                 : 'Uno de los productos de tu carrito ya no está disponible. Quítalo e intenta de nuevo.', 409);
         }
-        $cantidad = (int) ($c['cantidad'] ?? 0);
+        $cantidad = (int) $txt($c['cantidad'] ?? 0);
         if ($cantidad < 1 || $cantidad > 99) fallo('Revisa las cantidades de tu carrito.', 400);
         $talla = '';
         if (!empty($p['tallas'])) {
-            $talla = preg_replace('/^Talla\s+/u', '', (string) ($c['talla'] ?? '')) ?? '';
+            $talla = preg_replace('/^Talla\s+/u', '', $txt($c['talla'] ?? '')) ?? '';
             if (!in_array($talla, $p['tallas'], true)) fallo('Falta elegir la talla de “' . $p['nombre'] . '”. Quítalo del carrito y agrégalo de nuevo con tu talla.', 409);
         }
         $por_producto[$p['id']] = ($por_producto[$p['id']] ?? 0) + $cantidad;
@@ -108,7 +109,7 @@ function carrito_leer_peticion(): array
         $total += $cantidad * (float) $p['precio'];
     }
     if (!$items) fallo('Tu carrito está vacío.', 400);
-    $navegador = (string) ($entrada['navegador'] ?? '');
+    $navegador = $txt($entrada['navegador'] ?? '');
     return ['nombre' => $nombre, 'telefono' => $tel, 'cliente' => $yo, 'items' => $items, 'total' => round($total, 2),
         'navegador' => preg_match('/^[a-f0-9]{32}$/', $navegador) ? $navegador : ''];
 }

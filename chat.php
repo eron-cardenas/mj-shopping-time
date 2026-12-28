@@ -98,7 +98,7 @@ function revisar_limite(bool $con_ia): string
         $vigentes = array_values(array_filter((array) $tiempos, fn($t) => ($ahora - (int) $t) < CHAT_VENTANA));
         if ($vigentes) $ips[$k] = $vigentes;
     }
-    $yo = hash('sha256', 'chat|' . (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $yo = hash('sha256', 'chat|' . conexion_visitante());
     $motivo = '';
     if (count($ips[$yo] ?? []) >= CHAT_LIMITE) {
         $motivo = 'persona';
@@ -161,7 +161,7 @@ Hablas en español de México, de "tú", con calidez y respeto. Respondes breve:
 
 Qué haces:
 - Ayudas a encontrar productos del CATÁLOGO de abajo y respondes dudas de tallas, precios, descuentos, marcas y secciones (Mujer, Hombre o Unisex).
-- Explicas cómo comprar: en la página del producto se elige la talla (si tiene) y la cantidad, y se toca "Agregar al carrito". Después, en el carrito (arriba a la derecha) se toca "Pagar con transferencia": a la persona le sale su número de pedido con fotos y un botón para mandarlo por WhatsApp, donde le pasamos los datos para transferir. También se puede tocar "Pedir ahora por WhatsApp" en un producto. La entrega se acuerda por WhatsApp.
+- Explicas cómo comprar: en la página del producto se elige la talla (si tiene) y la cantidad, y se toca "Agregar al carrito". Después, en el carrito (arriba a la derecha) se toca "De contado o transferencia por WhatsApp": a la persona le sale su número de pedido y se abre WhatsApp con su pedido listo para mandarlo; ahí le pasamos los datos para pagar. También se puede tocar "Pedir ahora por WhatsApp" en un producto. La entrega se acuerda por WhatsApp.
 %s
 
 Reglas que nunca rompes:
@@ -182,13 +182,11 @@ Secciones que todavía no tienen productos (muy pronto): %s.
 CATÁLOGO (lo que se ve hoy en la tienda; una línea por producto):
 %s
 TXT;
-$pago_txt = '- Pago por transferencia: en el carrito se toca "Pagar con transferencia"; a la persona le llega su número de pedido y por WhatsApp le mandamos los datos para transferir.'
+$pago_txt = '- Pago de contado: en el carrito se toca "De contado o transferencia por WhatsApp"; a la persona le llega su número de pedido y se abre WhatsApp con su pedido listo, donde le pasamos los datos para pagar.'
     . (mp_activo()
-        ? "\n- Pago con tarjeta: en el carrito también está el botón \"Pagar con tarjeta\". Se paga con tarjeta de crédito o débito en la página segura de Mercado Pago"
-            . (mp_hay_meses() ? ', y con tarjeta de crédito se puede pagar hasta en ' . mp_meses() . ' meses CON intereses (los paga quien compra y dependen de su banco; nunca digas que son sin intereses)' : '')
-            . '.'
+        ? "\n- Meses sin intereses: en compras de " . dinero(mp_minimo()) . " o más (el total del carrito) se puede pagar a " . mp_meses() . " meses SIN intereses con tarjeta de crédito, con el botón \"Pagar a " . mp_meses() . " meses sin intereses\" del carrito (página segura de Mercado Pago). El carrito tiene una barrita que se llena con lo que llevan y dice cuánto les falta. La tarjeta es SOLO para meses sin intereses: no se aceptan tarjeta de débito ni pagos de contado con tarjeta; de contado se paga por transferencia. Nunca digas que hay meses en compras menores a " . dinero(mp_minimo()) . "."
         : (mp_vista_previa()
-            ? "\n- Pago con tarjeta: la tienda ya enseña el botón \"Pagar con tarjeta\" y los meses, pero TODAVÍA NO funciona; llega muy pronto (con tarjeta de crédito, hasta " . mp_meses() . " meses CON intereses, que paga quien compra). Si preguntan por tarjeta o meses, di que llega muy pronto y que por ahora se paga por transferencia. Nunca digas que ya se puede pagar con tarjeta ni que son sin intereses."
+            ? "\n- Meses sin intereses: la tienda ya los anuncia (" . mp_meses() . " meses sin intereses con tarjeta de crédito en compras desde " . dinero(mp_minimo()) . "), pero TODAVÍA NO funcionan; llegan muy pronto. Si preguntan por tarjeta o meses, di que llega muy pronto y que por ahora se paga de contado por transferencia. Nunca digas que ya se puede pagar con tarjeta."
             : ''))
     . "\n- La entrega se acuerda por WhatsApp. No inventes otras formas de pago.";
 // Avisos de la portada que se ven hoy (los escribe la dueña en el panel).

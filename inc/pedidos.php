@@ -250,7 +250,7 @@ function pedido_piezas_vendidas(array $pedido): array
 /** Límite sencillo por conexión (para que nadie llene la tienda de pedidos falsos). */
 function limite_conexion(string $nombre, int $max, int $ventana): bool
 {
-    return limite_contar($nombre, (string) ($_SERVER['REMOTE_ADDR'] ?? ''), $max, $ventana);
+    return limite_contar($nombre, conexion_visitante(), $max, $ventana);
 }
 /** Límite de toda la tienda junta (no por persona): por ejemplo, cuántos correos de pedidos salen en una hora. */
 function limite_tienda(string $nombre, int $max, int $ventana): bool

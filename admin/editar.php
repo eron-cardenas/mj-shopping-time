@@ -15,7 +15,7 @@ $nuevo = $original === null;
 $vacio = [
     'id' => '', 'nombre' => '', 'depto' => 'mujer', 'cat' => 'bolsas', 'marca' => '', 'precio' => '', 'precio_antes' => null,
     'descripcion' => '', 'detalles' => [], 'tallas' => [], 'etiquetas' => [], 'fotos' => [],
-    'piezas' => 1, 'destacado' => false, 'visible' => true, 'creado' => '',
+    'piezas' => 1, 'visible' => true, 'creado' => '',
 ];
 $p = $original ?? $vacio;
 $errores = [];
@@ -72,7 +72,6 @@ if (envio_demasiado_grande()) {
             if ($t !== '' && preg_match('/^[\p{L}\d.\/-]+$/u', $t) && !in_array($t, $tallas, true)) $tallas[] = $t;
         }
         $p['tallas'] = array_slice($tallas, 0, 12);
-        $p['destacado'] = !empty($_POST['destacado']);
         $p['visible'] = !empty($_POST['visible']);
         $p['piezas'] = max(0, min(999, (int) post_str('piezas', 4)));
 
@@ -289,7 +288,7 @@ panel_cabecera($titulo);
           <span class="pf-ayuda">Cada venta con tarjeta resta una sola. Si vendes por WhatsApp, toca “Vendí una” en la lista. Cuando llega a 0, el producto deja de verse en la tienda.</span>
         </label>
         <label class="pcheck"><input type="checkbox" name="visible" value="1" <?= !empty($p['visible']) ? 'checked' : '' ?>><span><strong>Visible en la tienda</strong><br>Si lo desmarcas, el producto se guarda pero nadie lo ve.</span></label>
-        <label class="pcheck"><input type="checkbox" name="destacado" value="1" <?= !empty($p['destacado']) ? 'checked' : '' ?>><span><strong>Destacado</strong><br>Aparece en “Destacados” de la página de inicio y en la portada.</span></label>
+        <p class="pf-ayuda">Los “Destacados” del inicio se eligen solos: siempre son los productos más caros que están a la venta.</p>
       </section>
 
       <div class="pform-pie">

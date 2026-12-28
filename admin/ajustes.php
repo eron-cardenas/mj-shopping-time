@@ -19,6 +19,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (strlen($num) === 10) $num = '52' . $num; // número de México sin lada de país
         if (strlen($num) < 11 || strlen($num) > 15) {
             $errores['wa'] = 'Revisa el número: escribe los 10 dígitos de tu celular.';
+        } elseif (($mal = confirmar_clave()) !== '') {
+            $errores['wa'] = $mal . ' El número no se cambió.';
         } elseif (guardar_ajustes(['whatsapp' => $num])) {
             aviso('Número de WhatsApp guardado. Los pedidos nuevos llegarán ahí.');
             ir('ajustes.php');
@@ -29,20 +31,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         // Mi cuenta: nombre, usuario y (si se escribe) contraseña nueva. Siempre pide la actual.
         $nombre = preg_replace('/\s+/u', ' ', post_str('nombre', 40)) ?? '';
         $usuario = mb_strtolower(post_str('usuario', 30));
-        $actual = (string) ($_POST['actual'] ?? '');
         $c1 = (string) ($_POST['nueva'] ?? '');
         $c2 = (string) ($_POST['nueva2'] ?? '');
         $otra = buscar_cuenta($usuario);
-        if (!$yo || !password_verify($actual, (string) $yo['hash'])) {
-            $errores['clave'] = 'La contraseña actual no es correcta.';
+        if (($mal = confirmar_clave()) !== '') {
+            $errores['clave'] = $mal;
         } elseif ($nombre === '') {
             $errores['clave'] = 'Escribe tu nombre.';
         } elseif (!usuario_valido($usuario)) {
             $errores['clave'] = 'El usuario debe tener de 3 a 30 letras o números, sin espacios ni acentos (puede llevar punto o guion).';
         } elseif ($otra && $otra['usuario'] !== $yo['usuario']) {
             $errores['clave'] = 'Ese usuario ya lo tiene otra cuenta.';
-        } elseif ($c1 !== '' && mb_strlen($c1) < 8) {
-            $errores['clave'] = 'La nueva contraseña debe tener al menos 8 caracteres.';
+        } elseif ($c1 !== '' && mb_strlen($c1) < PANEL_CLAVE_MIN) {
+            $errores['clave'] = 'La nueva contraseña debe tener al menos ' . PANEL_CLAVE_MIN . ' caracteres.';
+        } elseif ($c1 !== '' && clave_muy_facil($c1, [$nombre, $usuario])) {
+            $errores['clave'] = PANEL_CLAVE_FACIL;
         } elseif ($c1 !== $c2) {
             $errores['clave'] = 'Las dos contraseñas nuevas no son iguales.';
         } else {
@@ -74,10 +77,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $errores['cuentas'] = 'Ese usuario ya existe. Elige otro.';
         } elseif (count(cuentas()) >= 10) {
             $errores['cuentas'] = 'Ya hay 10 cuentas. Borra alguna antes de agregar otra.';
-        } elseif (mb_strlen($c1) < 8) {
-            $errores['cuentas'] = 'La contraseña debe tener al menos 8 caracteres.';
+        } elseif (mb_strlen($c1) < PANEL_CLAVE_MIN) {
+            $errores['cuentas'] = 'La contraseña debe tener al menos ' . PANEL_CLAVE_MIN . ' caracteres.';
+        } elseif (clave_muy_facil($c1, [$nombre, $usuario])) {
+            $errores['cuentas'] = PANEL_CLAVE_FACIL;
         } elseif ($c1 !== $c2) {
             $errores['cuentas'] = 'Las dos contraseñas no son iguales.';
+        } elseif (($mal = confirmar_clave()) !== '') {
+            $errores['cuentas'] = $mal . ' No se creó la cuenta.';
         } else {
             $todas = cuentas();
             $todas[] = ['usuario' => $usuario, 'nombre' => $nombre, 'hash' => password_hash($c1, PASSWORD_DEFAULT), 'rol' => 'admin', 'creada' => date('Y-m-d')];
@@ -151,14 +158,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $nueva = preg_replace('/\s+/', '', (string) ($_POST['mp_token'] ?? '')) ?? '';
         $nueva = substr($nueva, 0, 300);
         $meses = (int) post_str('mp_meses', 3);
+        $minimo = (int) preg_replace('/[^0-9]/', '', post_str('mp_minimo', 9));
         $cambios = [
             'mp_activo' => !empty($_POST['mp_activo']),
             'mp_meses' => in_array($meses, MP_MESES, true) ? $meses : 3,
+            'mp_minimo' => $minimo >= 1 && $minimo <= 100000 ? $minimo : MP_MINIMO,
         ];
         $prueba = null;
         if ($nueva !== '') {
             if (!preg_match('/^(APP_USR|TEST)-[A-Za-z0-9_\-]{20,280}$/', $nueva)) {
                 $errores['mp'] = 'Esa clave no parece un “Access Token”. Debe empezar con APP_USR-. Cópiala otra vez de “Credenciales de producción”.';
+            } elseif (($mal = confirmar_clave()) !== '') {
+                $errores['mp'] = $mal . ' La clave de Mercado Pago no se cambió.';
             } else {
                 $prueba = mp_probar($nueva);
                 if ($prueba['tipo'] === 'clave') $errores['mp'] = $prueba['mensaje'];
@@ -171,7 +182,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
         if (!$errores['mp']) {
             if (guardar_ajustes($cambios)) {
-                $msg = $cambios['mp_activo'] ? 'Listo: el botón “Pagar con tarjeta” ya aparece en el carrito.' : 'Guardado. El pago con tarjeta está apagado; el carrito solo muestra “Pagar con transferencia”.';
+                $msg = $cambios['mp_activo'] ? 'Listo: el botón “Pagar a meses sin intereses” ya aparece en el carrito.' : 'Guardado. El pago con tarjeta está apagado; el carrito solo muestra “De contado o transferencia por WhatsApp”.';
                 if ($prueba) $msg = $prueba['mensaje'] . ' ' . $msg;
                 $_SESSION['aviso_mp'] = [$msg, $prueba && $prueba['tipo'] !== 'ok' ? 'error' : 'ok'];
                 ir('ajustes.php#pagos');
@@ -189,7 +200,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
     } elseif ($que === 'mp-quitar') {
         if (guardar_ajustes(['mp_token' => '', 'mp_activo' => false])) {
-            $_SESSION['aviso_mp'] = ['Clave quitada. El pago con tarjeta se apagó; el carrito solo muestra “Pagar con transferencia”.', 'ok'];
+            $_SESSION['aviso_mp'] = ['Clave quitada. El pago con tarjeta se apagó; el carrito solo muestra “De contado o transferencia por WhatsApp”.', 'ok'];
             ir('ajustes.php#pagos');
         }
         $errores['mp'] = 'No se pudo guardar. Intenta de nuevo.';
@@ -310,6 +321,7 @@ panel_cabecera('Ajustes');
           <span class="pf-ayuda">Los 10 dígitos de tu celular. Si es de otro país, empieza con + y su clave.</span>
         </label>
         <?php if ($wa): ?><p><a class="link-btn" href="https://wa.me/<?= h($wa) ?>" target="_blank" rel="noopener">Probar este número en WhatsApp ↗</a></p><?php endif; ?>
+        <?= campo_confirmar('Para que nadie más pueda cambiar a dónde llegan tus pedidos.') ?>
         <button type="submit" class="btn btn-primary">Guardar número</button>
       </form>
 
@@ -330,11 +342,11 @@ panel_cabecera('Ajustes');
         </div>
         <label class="pf">
           <span class="pf-label">Contraseña nueva <em>(déjala vacía para no cambiarla)</em></span>
-          <input type="password" name="nueva" minlength="8" autocomplete="new-password">
+          <input type="password" name="nueva" minlength="<?= PANEL_CLAVE_MIN ?>" autocomplete="new-password">
         </label>
         <label class="pf">
           <span class="pf-label">Escribe la nueva otra vez</span>
-          <input type="password" name="nueva2" minlength="8" autocomplete="new-password">
+          <input type="password" name="nueva2" minlength="<?= PANEL_CLAVE_MIN ?>" autocomplete="new-password">
         </label>
         <label class="pf">
           <span class="pf-label">Tu contraseña actual</span>
@@ -380,13 +392,14 @@ panel_cabecera('Ajustes');
             </div>
             <label class="pf">
               <span class="pf-label">Contraseña</span>
-              <input type="password" name="clave" required minlength="8" autocomplete="new-password">
-              <span class="pf-ayuda">Mínimo 8 caracteres. Dásela en persona a quien la vaya a usar; después la puede cambiar en “Mi cuenta”.</span>
+              <input type="password" name="clave" required minlength="<?= PANEL_CLAVE_MIN ?>" autocomplete="new-password">
+              <span class="pf-ayuda">Mínimo <?= PANEL_CLAVE_MIN ?> caracteres. Dásela en persona a quien la vaya a usar; después la puede cambiar en “Mi cuenta”.</span>
             </label>
             <label class="pf">
               <span class="pf-label">Escríbela otra vez</span>
-              <input type="password" name="clave2" required minlength="8" autocomplete="new-password">
+              <input type="password" name="clave2" required minlength="<?= PANEL_CLAVE_MIN ?>" autocomplete="new-password">
             </label>
+            <?= campo_confirmar('La tuya, para confirmar que eres tú quien agrega la cuenta.') ?>
             <button type="submit" class="btn btn-primary">Crear cuenta</button>
           </form>
         </details>
@@ -445,8 +458,8 @@ panel_cabecera('Ajustes');
 
       <section class="panel-form pcaja pia" id="pagos" aria-labelledby="mp-titulo">
         <h2 id="mp-titulo">Pagos con tarjeta (Mercado Pago)</h2>
-        <p class="pf-ayuda">Con esto aparece en el carrito el botón <strong>Pagar con tarjeta</strong>. La persona paga en la página segura de Mercado Pago (crédito, débito o su saldo de Mercado Pago) y el dinero llega a tu cuenta de Mercado Pago. La tienda nunca ve los datos de la tarjeta.</p>
-        <p class="pf-ayuda">El botón “Pagar con transferencia” se queda igual: ese pedido te llega por WhatsApp y por correo. Cuando un pago con tarjeta se aprueba, la pieza se descuenta sola y el pedido aparece en <a href="pedidos.php">Pedidos</a>.</p>
+        <p class="pf-ayuda">Con esto aparece en el carrito el botón <strong>Pagar a <?= mp_meses() ?> meses sin intereses</strong>. La tarjeta es <strong>solo para meses sin intereses</strong>: se paga con tarjeta de crédito en la página segura de Mercado Pago y solo en compras desde la compra mínima. El carrito tiene una barrita que se llena con lo que lleva la clienta y le dice cuánto le falta. La tienda nunca ve los datos de la tarjeta.</p>
+        <p class="pf-ayuda">De contado se paga con el botón “De contado o transferencia por WhatsApp” (sin comisión): ese pedido te llega por WhatsApp y por correo. Cuando un pago con tarjeta se aprueba, la pieza se descuenta sola y el pedido aparece en <a href="pedidos.php">Pedidos</a>.</p>
         <p class="pia-estado">
           <span class="tag <?= $mp_encendido ? 'tag-ok' : 'tag-off' ?>"><?= $mp_encendido ? 'Encendido' : 'Apagado' ?></span>
           <span class="tag tag-suave"><?= $token_mp !== '' ? 'Clave guardada: termina en ' . h(substr($token_mp, -4)) : 'Sin clave' ?></span>
@@ -463,16 +476,22 @@ panel_cabecera('Ajustes');
             <input type="password" name="mp_token" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="<?= $token_mp !== '' ? '••••••••••••' . h(substr($token_mp, -4)) : 'Empieza con APP_USR-' ?>">
             <span class="pf-ayuda">Se guarda solo en el servidor; nunca se muestra en la tienda ni aquí completa.</span>
           </label>
+          <?= str_replace(' required', '', campo_confirmar('Solo si vas a cambiar la clave de Mercado Pago (ahí llega el dinero). Para lo demás, déjala vacía.')) ?>
           <label class="pf">
-            <span class="pf-label">Pagos a meses</span>
+            <span class="pf-label">Meses sin intereses</span>
             <select name="mp_meses" class="input">
               <?php foreach (MP_MESES as $m): ?>
-                <option value="<?= $m ?>" <?= mp_meses() === $m ? 'selected' : '' ?>><?= $m === 1 ? 'Solo de contado (un pago)' : 'Hasta ' . $m . ' meses' ?></option>
+                <option value="<?= $m ?>" <?= mp_meses() === $m ? 'selected' : '' ?>><?= $m ?> meses sin intereses</option>
               <?php endforeach; ?>
             </select>
-            <span class="pf-ayuda">Es lo máximo que se ofrece, siempre <strong>con intereses</strong>: los paga quien compra, a ti no te cuestan nada extra. Cada producto muestra cuánto sale al mes; con tu clave, el interés lo da Mercado Pago solo.</span>
+            <span class="pf-ayuda">Pon los <strong>mismos meses</strong> que activaste en tu Mercado Pago (sección <strong>Comisiones y MSI</strong>). Cada producto muestra cuánto sale al mes: el precio entre los meses.</span>
           </label>
-          <label class="pcheck"><input type="checkbox" name="mp_activo" value="1" <?= !empty(ajustes()['mp_activo']) ? 'checked' : '' ?>><span><strong>Mostrar “Pagar con tarjeta” en el carrito</strong><br>Si lo desmarcas, el carrito solo muestra “Pagar con transferencia”.</span></label>
+          <label class="pf">
+            <span class="pf-label">Compra mínima para meses sin intereses</span>
+            <input type="text" name="mp_minimo" class="input" inputmode="numeric" pattern="[0-9,]*" maxlength="7" value="<?= (int) mp_minimo() ?>">
+            <span class="pf-ayuda">En pesos. Pon la <strong>misma cantidad</strong> que pusiste en Mercado Pago (“Configura montos mínimos”). Con menos, el carrito no deja pagar con tarjeta.</span>
+          </label>
+          <label class="pcheck"><input type="checkbox" name="mp_activo" value="1" <?= !empty(ajustes()['mp_activo']) ? 'checked' : '' ?>><span><strong>Mostrar “Pagar a meses sin intereses” en el carrito</strong><br>Si lo desmarcas, el carrito solo muestra “De contado o transferencia por WhatsApp”.</span></label>
           <button type="submit" class="btn btn-primary">Guardar</button>
         </form>
 
@@ -483,7 +502,7 @@ panel_cabecera('Ajustes');
             <input type="hidden" name="que" value="mp-probar">
             <button type="submit" class="btn btn-ghost btn-sm">Probar la clave guardada</button>
           </form>
-          <form method="post" action="ajustes.php#pagos" data-confirmar="¿Quitar la clave de Mercado Pago? El botón “Pagar con tarjeta” desaparecerá del carrito.">
+          <form method="post" action="ajustes.php#pagos" data-confirmar="¿Quitar la clave de Mercado Pago? El botón “Pagar a meses sin intereses” desaparecerá del carrito.">
             <?= campo_token() ?>
             <input type="hidden" name="que" value="mp-quitar">
             <button type="submit" class="link-btn pborrar-btn">Quitar la clave</button>
@@ -506,11 +525,12 @@ panel_cabecera('Ajustes');
           <p class="pf-ayuda"><strong>Ojo:</strong> el Access Token de <strong>Credenciales de prueba</strong> también empieza con <em>APP_USR-</em>, pero no cobra de verdad. Copia siempre el de <strong>Producción</strong>; tampoco sirven la Public Key ni el Client Secret. No compartas esta clave con nadie (ni por WhatsApp); si crees que alguien la vio, cámbiala en Mercado Pago y pega la nueva aquí.</p>
         </details>
         <details>
-          <summary class="pf-label">¿Cómo funcionan los meses con intereses?</summary>
+          <summary class="pf-label">¿Cómo funcionan los meses sin intereses?</summary>
           <ul class="pia-pasos">
-            <li>La persona elige pagar a meses con su <strong>tarjeta de crédito</strong> y los intereses los paga ella. A ti te llega el dinero completo, igual que de contado (menos la comisión normal de Mercado Pago).</li>
-            <li>El interés cambia según el banco de cada tarjeta. La tienda le pregunta a Mercado Pago el más bajo y en cada producto muestra “3 meses desde $…”. Sin tu clave dice “3 meses de $… + intereses”.</li>
-            <li><strong>No actives</strong> los meses sin intereses en tu cuenta de Mercado Pago (sección <strong>Comisiones y MSI</strong>): esos los pagarías tú, con una comisión extra de casi 5% a 3 meses. Si te pregunta quién paga el costo de los meses, elige <strong>el comprador</strong>.</li>
+            <li>La clienta paga con su <strong>tarjeta de crédito</strong> en mensualidades iguales, sin intereses. A ti te llega el dinero completo al momento, menos la comisión normal de Mercado Pago <strong>más la comisión por meses sin intereses</strong> (la ves en <strong>Comisiones y MSI</strong>).</li>
+            <li>Solo se puede en compras desde la compra mínima. Con menos, la clienta paga de contado por transferencia y tú no pagas comisión.</li>
+            <li>No se aceptan tarjeta de débito ni saldo de Mercado Pago, porque esos no dan meses. Mercado Pago deja elegir el número de pagos al final; si alguien elige un solo pago con su tarjeta de crédito, solo pagas la comisión normal.</li>
+            <li>Si cambias los meses o la compra mínima en Mercado Pago, cámbialos aquí también para que la tienda diga lo mismo.</li>
           </ul>
         </details>
         <details>

@@ -161,6 +161,19 @@
       a.target = "_blank";
       a.rel = "noopener";
     });
+    /* Pedido recién hecho de contado o por transferencia: WhatsApp se abre solo con el pedido listo,
+       una sola vez (si la persona regresa, ya no la vuelve a mandar). */
+    var auto = $("[data-wa-auto]");
+    if (auto) {
+      var marca = "mjst-wa-" + auto.getAttribute("data-wa-auto");
+      var ya = false;
+      try { ya = sessionStorage.getItem(marca) === "1"; sessionStorage.setItem(marca, "1"); } catch (e) { ya = false; }
+      if (!ya) {
+        var aviso = $("[data-wa-abriendo]");
+        if (aviso) aviso.hidden = false;
+        setTimeout(function () { location.href = auto.href; }, 900);
+      }
+    }
   }
 
   function initAutosubmit() {
@@ -357,7 +370,45 @@
     $("[data-cart-empty]").hidden = cart.length > 0;
     $("[data-cart-foot]").hidden = cart.length === 0;
     $("[data-cart-total]").textContent = money(cartTotal());
+    msiBarra();
     notaPago();
+  }
+
+  /* Meses sin intereses: la barrita se llena en escala real con el total del carrito hasta la compra
+     mínima (con $500 de $1,000, a la mitad). Mientras no se llena, el botón de tarjeta no deja pagar:
+     la tarjeta es solo para meses sin intereses; de contado se paga por transferencia. */
+  function msiDatos() {
+    var box = $("[data-msi]");
+    if (!box) return null;
+    return { box: box, min: Number(box.getAttribute("data-msi-min")) || 0, meses: Number(box.getAttribute("data-msi-meses")) || 3 };
+  }
+  function msiAlcanza() {
+    var m = msiDatos();
+    return !m || cartTotal() >= m.min;
+  }
+  function centavos(n) {
+    n = Math.round(n * 100) / 100;
+    return n % 1 ? "$" + n.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : money(n);
+  }
+  function msiBarra() {
+    var m = msiDatos();
+    if (!m) return;
+    var total = cartTotal();
+    var listo = total >= m.min;
+    var avance = m.min > 0 ? Math.min(1, total / m.min) : 1;
+    m.box.classList.toggle("is-lista", listo);
+    $("[data-msi-relleno]", m.box).style.width = (avance * 100).toFixed(2) + "%";
+    var barra = $("[data-msi-barra]", m.box);
+    barra.setAttribute("aria-valuenow", String(Math.min(total, m.min)));
+    barra.setAttribute("aria-valuetext", listo ? "Completa" : "Llevas " + money(total) + " de " + money(m.min));
+    $("[data-msi-titulo]", m.box).textContent = listo
+      ? "¡Ya puedes pagar a " + m.meses + " meses sin intereses!"
+      : "Te faltan " + centavos(m.min - total) + " para pagar a " + m.meses + " meses sin intereses";
+    $("[data-msi-nota]", m.box).textContent = listo
+      ? m.meses + " pagos de " + centavos(total / m.meses) + " con tarjeta de crédito."
+      : "Meses sin intereses con tarjeta de crédito en compras desde " + money(m.min) + ".";
+    var btn = $("[data-cart-pay]");
+    if (btn && !btn.hasAttribute("aria-busy")) btn.disabled = !listo;
   }
 
   /** Debajo del botón de tarjeta: regresa la nota normal (la vista previa la cambia). */
@@ -365,7 +416,9 @@
     var nota = $("[data-pay-note]");
     if (nota) {
       nota.classList.remove("is-previa");
-      nota.textContent = "Pagas en la página segura de Mercado Pago.";
+      nota.textContent = msiAlcanza()
+        ? "Con tarjeta de crédito, en la página segura de Mercado Pago."
+        : "Llena la barrita para pagar a meses con tarjeta de crédito.";
     }
   }
 
@@ -628,19 +681,19 @@
   function resetPay() {
     var btn = $("[data-cart-pay]");
     if (!btn || !btn.disabled) return;
-    btn.disabled = false;
     btn.removeAttribute("aria-busy");
+    btn.disabled = !msiAlcanza();
     var label = $("span", btn);
     if (label && btn.getAttribute("data-label-pay")) label.textContent = btn.getAttribute("data-label-pay");
   }
   function payCard(btn) {
-    if (!cart.length || btn.disabled) return;
+    if (!cart.length || btn.disabled || !msiAlcanza()) return;
     if (btn.hasAttribute("data-vista-previa")) {
       // Pago con tarjeta todavía apagado: no abre Mercado Pago, solo explica (en la Mac, a la dueña; en internet, a la clienta).
       var nota = $("[data-pay-note]");
       var aviso = btn.getAttribute("data-vista-previa") === "casa"
         ? "Vista previa: este botón cobra de verdad cuando pegues la clave de Mercado Pago en el panel (Ajustes → Pagos con tarjeta)."
-        : "El pago con tarjeta llega muy pronto. Por ahora toca “Pagar con transferencia” y te mandamos los datos por WhatsApp.";
+        : "El pago a meses con tarjeta llega muy pronto. Por ahora toca “De contado o transferencia por WhatsApp” y te mandamos los datos.";
       if (nota) { nota.textContent = aviso; nota.classList.add("is-previa"); }
       announce(aviso);
       return;

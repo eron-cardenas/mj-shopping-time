@@ -31,7 +31,7 @@ function busqueda_ia_permitida(): bool
         $vigentes = array_values(array_filter((array) $t, fn($x) => ($ahora - (int) $x) < BUSCA_IA_VENTANA));
         if ($vigentes) $ips[$k] = $vigentes;
     }
-    $yo = hash('sha256', 'busca|' . (string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+    $yo = hash('sha256', 'busca|' . conexion_visitante());
     $ok = count($ips[$yo] ?? []) < BUSCA_IA_POR_PERSONA && (int) $d['total'] < BUSCA_IA_TOPE_DIA;
     if ($ok) {
         $ips[$yo][] = $ahora;
