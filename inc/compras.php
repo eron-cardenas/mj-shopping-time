@@ -33,7 +33,7 @@ function compras_lista(array $lista, int $max = 0): string
             $f = (string) ($it['foto'] ?? '');
             if ($f === '' || isset($vistas[$f]) || count($vistas) >= 3) continue;
             $vistas[$f] = true;
-            $fotos .= '<img src="' . h($f) . '" alt="" width="64" height="80" loading="eager" decoding="async">';
+            $fotos .= '<img src="' . h($f) . '" alt="" width="64" height="80" loading="lazy" decoding="async">';
         }
         $metodo = pedido_es_transferencia($p) ? 'Transferencia' : 'Tarjeta' . ((int) ($p['meses'] ?? 0) > 1 ? ' · ' . (int) $p['meses'] . ' meses' : '');
         $clase = ($p['estado'] ?? '') === 'reembolsado' ? 'is-aviso' : 'is-pagado';

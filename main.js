@@ -1,6 +1,6 @@
 /* MJ Shopping Time — comportamiento de la tienda.
    Regla de la casa: todo el contenido llega completo desde el servidor.
-   Este archivo solo añade: pantalla de carga, carrito, pedidos (transferencia o tarjeta),
+   Este archivo solo añade: carrito, pedidos (transferencia o tarjeta),
    galerías con flechas (solo se mueven cuando la persona hace clic o desliza),
    la vitrina de destacados de la portada (la única que pasa sola, y se detiene al tocarla),
    el asistente SiriTime y pequeños detalles. Nada más aparece, se abre ni se mueve solo. */
@@ -40,36 +40,34 @@
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   }
 
-  /* Las fotitos de los menús cerrados: el navegador no las pide hasta abrir el menú; se piden desde el inicio. */
-  function precargarOcultas() {
-    return Promise.all($$("details img").map(function (i) {
-      return new Promise(function (listo) {
-        var im = new Image();
-        im.onload = im.onerror = function () { (im.decode ? im.decode() : Promise.resolve()).then(listo, listo); };
-        im.src = i.currentSrc || i.src;
-      });
-    }));
+  /* -----------------------------------------------------------------
+     Fotos que esperan. Lo que se ve al abrir carga de una vez; lo demás lleva loading="lazy" y el
+     navegador lo pide al irse acercando. Aquí se adelantan las que el navegador no puede adivinar:
+     las de un menú cerrado, las del carrito y las siguientes de una galería. Cada foto ya tiene su
+     lugar apartado, así que nada se mueve cuando llega.
+     ----------------------------------------------------------------- */
+  function pedirFotos(fotos) {
+    fotos.forEach(function (i) { if (i.loading === "lazy") i.loading = "eager"; });
   }
-
-  /* Pantalla de carga: tapa la página hasta que fotos y letras están listas. */
-  function initLoader() {
-    var precarga = precargarOcultas();
-    if (!html.classList.contains("is-loading")) return;
-    var done = false;
-    function finish() {
-      if (done) return;
-      done = true;
-      html.classList.add("is-leaving");
-      setTimeout(function () { html.classList.remove("is-loading", "is-leaving"); }, 220);
-    }
-    new Promise(function (resolve) {
-      if (doc.readyState === "complete") resolve();
-      else window.addEventListener("load", resolve, { once: true });
-    })
-      .then(function () { return doc.fonts && doc.fonts.ready ? doc.fonts.ready : null; })
-      .then(function () { return precarga; })
-      .then(finish, finish);
-    setTimeout(finish, 4500);
+  /** Corre fn una sola vez, cuando la persona pone el dedo, el cursor o el teclado en el elemento. */
+  function alAcercarse(el, fn) {
+    var ya = false;
+    ["pointerenter", "touchstart", "focusin"].forEach(function (ev) {
+      el.addEventListener(ev, function () { if (!ya) { ya = true; fn(); } }, { passive: true });
+    });
+  }
+  /** Corre fn cuando la página ya terminó de cargar lo principal. */
+  function yaCargada(fn) {
+    if (doc.readyState === "complete") setTimeout(fn, 0);
+    else window.addEventListener("load", function () { setTimeout(fn, 0); }, { once: true });
+  }
+  function initFotos() {
+    $$("details.menu, details.secciones").forEach(function (m) {
+      alAcercarse($("summary", m), function () { pedirFotos($$("img", m)); });
+    });
+    $$("[data-cart-open]").forEach(function (b) {
+      alAcercarse(b, function () { pedirFotos($$("[data-cart-list] img")); });
+    });
   }
 
   /* El logo lleva al inicio; si ya estás en el inicio, te sube hasta arriba. */
@@ -204,7 +202,8 @@
 
   /* -----------------------------------------------------------------
      Galerías (tarjetas y ficha): flechas, puntos y miniaturas.
-     Todas las fotos ya están cargadas; las flechas solo deslizan.
+     Al abrir la página solo carga la primera foto. Cuando la galería ya se ve en la pantalla se pide la
+     que sigue, y al acercar el dedo o el cursor, todas: así ya están listas al deslizar.
      ----------------------------------------------------------------- */
   function initGalleries() {
     $$("[data-gallery]").forEach(function (g) {
@@ -216,6 +215,19 @@
       var box = g.closest("[data-pdp]");
       var thumbs = box ? $$("[data-thumb]", box) : [];
       var current = 0;
+      var fotos = $$("img", track);
+
+      function pedirSiguiente() { pedirFotos(fotos.slice(0, current + 2)); }
+      alAcercarse(box || g, function () { pedirFotos(fotos); });
+      yaCargada(function () {
+        if (!("IntersectionObserver" in window)) { pedirFotos(fotos); return; }
+        var ojo = new IntersectionObserver(function (e) {
+          if (!e[e.length - 1].isIntersecting) return;
+          ojo.disconnect();
+          pedirSiguiente();
+        }, { threshold: 0.5 });
+        ojo.observe(g);
+      });
 
       function index() { return Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); }
       function mark(i) {
@@ -227,6 +239,7 @@
       }
       function go(i) {
         i = (i + n) % n;
+        pedirFotos(fotos);
         track.scrollTo({ left: i * track.clientWidth, behavior: reduced ? "auto" : "smooth" });
         mark(i);
       }
@@ -271,6 +284,14 @@
       var reloj = null;
       var suelta = null;
       var como = reduced ? "auto" : "smooth";
+      var fotos = $$("img", track);
+
+      // Las fotos se piden poco antes de que les toque pasar; al acercar el dedo o el cursor, todas.
+      function pedirSiguientes() {
+        pedirFotos(fotos.slice(0, Math.ceil((track.scrollLeft + track.clientWidth) / Math.max(1, paso())) + 2));
+      }
+      alAcercarse(marco, function () { pedirFotos(fotos); });
+      yaCargada(pedirSiguientes);
 
       function paso() { return items[1].offsetLeft - items[0].offsetLeft || track.clientWidth; }
       function mover(dir) {
@@ -278,6 +299,7 @@
         if (dir > 0 && track.scrollLeft >= max - 4) track.scrollTo({ left: 0, behavior: como });
         else if (dir < 0 && track.scrollLeft <= 4) track.scrollTo({ left: max, behavior: como });
         else track.scrollBy({ left: dir * paso(), behavior: como });
+        pedirSiguientes();
       }
       function programar() {
         clearTimeout(reloj);
@@ -335,8 +357,10 @@
   }
 
   function itemHTML(item, index) {
+    // Con el carrito cerrado sus fotos esperan; ya abierto van directas, para que no parpadeen al cambiar piezas.
+    var d = $("#carrito");
     var thumb = IMG_RE.test(item.img || "")
-      ? '<img src="' + escHTML(item.img) + '" alt="" width="64" height="80" decoding="async">'
+      ? '<img src="' + escHTML(item.img) + '" alt="" width="64" height="80"' + (d && d.open ? "" : ' loading="lazy"') + ' decoding="async">'
       : "";
     var url = "producto.php?id=" + encodeURIComponent(item.id);
     return '' +
@@ -1004,7 +1028,7 @@
   }
 
   function boot() {
-    safe(initLoader, "loader");
+    safe(initFotos, "fotos");
     safe(initLogo, "logo");
     safe(initAnclas, "anclas");
     safe(initAtajos, "atajos");

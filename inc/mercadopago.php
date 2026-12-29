@@ -11,7 +11,7 @@ require_once __DIR__ . '/correo.php';
 const MIMI_MP_BASE = 'https://api.mercadopago.com/';
 const MP_MESES = [3, 6, 9, 12];
 /** Compra mínima de fábrica para pagar a meses sin intereses (la dueña la cambia en Ajustes). */
-const MP_MINIMO = 1000;
+const MP_MINIMO = 1200;
 
 /** ¿Se muestra el botón "Pagar con tarjeta"? */
 function mp_activo(): bool
@@ -94,7 +94,17 @@ function mp_mensualidad_texto(float $precio): string
     $m = mp_mensualidad($precio);
     return $m['meses'] . ' meses sin intereses de ' . $m['cuota'];
 }
-/** "3 meses sin intereses en compras desde $1,000" */
+/**
+ * Renglón con lo que saldría al mes, para todas las piezas. Si la pieza sola no llega a la compra mínima,
+ * lo dice ahí mismo ("en compras desde $1,200"): la tarjeta solo cobra cuando el carrito llega a ese total.
+ */
+function mp_mensualidad_html(float $precio, string $clase): string
+{
+    if (!mp_meses_anuncio() || $precio <= 0) return '';
+    return '<span class="' . h($clase) . '">' . h(mp_mensualidad_texto($precio))
+        . (mp_alcanza($precio) ? '' : ' <small>en compras desde ' . h(dinero(mp_minimo())) . '</small>') . '</span>';
+}
+/** "3 meses sin intereses en compras desde $1,200" */
 function mp_meses_nombre(): string
 {
     return mp_meses() . ' meses sin intereses en compras desde ' . dinero(mp_minimo());

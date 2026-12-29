@@ -26,7 +26,9 @@ foreach ($todos as $p) {
 /* Hasta arriba: la vitrina con los productos más caros (va pasando sola) y luego los avisos
    de promociones y temporadas que arma la dueña en el panel. */
 $vitrina_html = avisos_datos()['vitrina'] ? vitrina_html() : '';
-$avisos_html = avisos_carrusel();
+$avisos_html = avisos_carrusel($vitrina_html === '');
+/* Si arriba hay vitrina o avisos, las fotos de la portada quedan más abajo: se piden al irse acercando. */
+$hero_abajo = $vitrina_html !== '' || $avisos_html !== '';
 
 /* Todas las secciones: primero las que tienen productos; las vacías salen con su portada y "Muy pronto". */
 $conteo = conteo_secciones();
@@ -91,17 +93,23 @@ cabecera([
           </ul>
         </div>
         <?php if ($portada): ?>
+        <div class="hero-piezas">
         <div class="hero-collage hero-collage-<?= count($portada) ?>">
           <?php foreach ($portada as $i => $p): ?>
             <a class="media" href="<?= h(url_producto($p)) ?>">
               <?php if ($i === 0): ?>
-                <img src="<?= h($p['fotos'][0]['lg']) ?>" width="1200" height="1500" alt="<?= h($p['nombre']) ?>" fetchpriority="high" decoding="async">
+                <img src="<?= h($p['fotos'][0]['lg']) ?>"<?= foto_tamanos($p['fotos'][0], '(min-width: 960px) 480px, 80vw') ?> width="1200" height="1500" alt="<?= h($p['nombre']) ?>"<?= $hero_abajo ? ' loading="lazy"' : ' fetchpriority="high"' ?> decoding="async">
               <?php else: ?>
-                <img src="<?= h($p['fotos'][0]['sm']) ?>" width="480" height="600" alt="<?= h($p['nombre']) ?>" decoding="async">
+                <img src="<?= h($p['fotos'][0]['sm']) ?>" width="480" height="600" alt="<?= h($p['nombre']) ?>"<?= $hero_abajo ? ' loading="lazy"' : '' ?> decoding="async">
               <?php endif; ?>
-              <span class="hero-collage-tag"><?= dinero($p['precio']) ?></span>
+              <span class="hero-precio">
+                <span class="hero-precio-num"><?= dinero($p['precio']) ?></span>
+                <?php if (mp_meses_anuncio() && (float) $p['precio'] > 0): $m = mp_mensualidad((float) $p['precio']); ?><span class="hero-precio-mes"><?= $m['meses'] ?> meses de <?= h($m['cuota']) ?></span><?php endif; ?>
+              </span>
             </a>
           <?php endforeach; ?>
+        </div>
+        <?php if (mp_meses_anuncio()): ?><p class="hero-piezas-nota">Mensualidades sin intereses con tarjeta de crédito, en compras desde <?= h(dinero(mp_minimo())) ?>.</p><?php endif; ?>
         </div>
         <?php endif; ?>
       </div>
@@ -120,7 +128,7 @@ cabecera([
           <?php foreach ($tiles as $k => $t): ?>
             <a class="seccion-tile<?= $t['n'] ? '' : ' is-pronto' ?>" href="<?= h(url_catalogo(['cat' => $k])) ?>">
               <div class="media">
-                <?php if ($t['foto']): ?><img src="<?= h($t['foto']) ?>" width="480" height="600" alt="" decoding="async"><?php endif; ?>
+                <?php if ($t['foto']): ?><img src="<?= h($t['foto']) ?>" width="480" height="600" alt="" loading="lazy" decoding="async"><?php endif; ?>
                 <?php if (!$t['n']): ?><span class="seccion-pronto">Muy pronto</span><?php endif; ?>
               </div>
               <h3><?= h(nombre_cat($k)) ?></h3>

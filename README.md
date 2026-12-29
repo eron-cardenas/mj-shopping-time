@@ -18,10 +18,10 @@ More of my work: [eron-cardenas.github.io](https://eron-cardenas.github.io)
 For shoppers
 - Catalog with categories, search, and a page for each product with several photos
 - Cart and orders with an order number; customers can pay by bank transfer and upload a photo of their receipt
-- Card payments with Mercado Pago in 3 interest-free monthly payments, for orders of $1,000 MXN or more; a bar in the cart shows how much is left to get there
+- Card payments with Mercado Pago in 3 interest-free monthly payments, for orders of $1,200 MXN or more; every product shows what the monthly payment would be, and a bar in the cart shows how much is left to get there
 - Optional account to see past purchases, with Sign in with Google
 - A chat assistant called SiriTime that answers questions about the products using Google Gemini; if Google doesn't respond, it keeps working with its own answers
-- Works well on phones and computers
+- Works well on phones and computers, and loads quickly: photos come in the size each screen needs, and the ones further down wait until you scroll near them
 
 For the owner, from her admin panel
 - Add and edit products, photos, prices, sales and stock; sold-out items are hidden automatically
@@ -44,7 +44,7 @@ The owner's admin panel, with sample orders
 
 ## How it's built
 
-PHP 8 with no frameworks and no database: products and orders are stored in JSON files, and the front end is plain CSS and JavaScript with no libraries. It uses the Mercado Pago Orders API for payments and Google Gemini for the chat, and it's hosted on Hostinger.
+PHP 8 with no frameworks and no database: products and orders are stored in JSON files, and the front end is plain CSS and JavaScript with no libraries. The fonts are served from the store itself, so pages don't wait on any other site. It uses the Mercado Pago Orders API for payments and Google Gemini for the chat, and it's hosted on Hostinger.
 
 ## Security
 

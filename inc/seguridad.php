@@ -114,6 +114,6 @@ function clave_muy_facil(string $clave, array $datos = []): bool
 function politica_contenido(string $en_marcos = "'self'", string $permitido = ''): string
 {
     return "default-src 'self'; script-src 'self'" . ($permitido !== '' ? " 'sha256-" . base64_encode(hash('sha256', $permitido, true)) . "'" : '')
-        . "; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:"
+        . "; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:"
         . "; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors " . $en_marcos;
 }

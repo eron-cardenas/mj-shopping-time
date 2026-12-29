@@ -232,7 +232,7 @@ cabecera([
         <?php endif; ?>
 
         <?php if ($visibles): ?>
-          <?= rejilla($visibles) ?>
+          <?= rejilla($visibles, 2) ?>
         <?php else: ?>
           <div class="vacio">
             <?php if ($seccion_vacia): ?>

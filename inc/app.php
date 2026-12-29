@@ -152,7 +152,7 @@ function ajustes(bool $recargar = false): array
     static $a = null;
     if ($a === null || $recargar) {
         $a = leer_privado('ajustes.php', ['whatsapp' => '', 'clave_hash' => '', 'cuentas' => [], 'gemini_key' => '', 'chat_activo' => true,
-            'mp_token' => '', 'mp_activo' => false, 'mp_meses' => 3, 'mp_minimo' => 1000,
+            'mp_token' => '', 'mp_activo' => false, 'mp_meses' => 3, 'mp_minimo' => 1200,
             'correo_servicio' => '', 'correo_usuario' => '', 'correo_clave' => '', 'correo_destino' => '']);
     }
     return $a;
@@ -309,6 +309,17 @@ function foto_seccion(string $cat): string
         if (($p['cat'] ?? '') === $cat && !empty($p['fotos'][0]['sm'])) return (string) $p['fotos'][0]['sm'];
     }
     return '';
+}
+
+/** Los dos tamaños de una foto para que cada pantalla baje el que necesita. Usa el ancho real de la grande
+ *  (hay fotos de 600 y de 1200). $medida: qué tan ancha se ve en la página. */
+function foto_tamanos(array $foto, string $medida, string $prefijo = ''): string
+{
+    $sm = (string) ($foto['sm'] ?? '');
+    $lg = (string) ($foto['lg'] ?? '');
+    $tam = $sm !== '' && $lg !== '' ? @getimagesize(MIMI_RAIZ . '/' . $lg) : false;
+    if (!$tam || $tam[0] <= 480) return '';
+    return ' srcset="' . h($prefijo . $sm) . ' 480w, ' . h($prefijo . $lg) . ' ' . (int) $tam[0] . 'w" sizes="' . h($medida) . '"';
 }
 
 /** Versión chiquita (96×120) de una foto para menús; se crea una sola vez (fotos/mini-….webp). */

@@ -6,7 +6,11 @@ require_once __DIR__ . '/clientes.php';
 require_once __DIR__ . '/avisos.php';
 
 /** El único código escrito dentro de la página (corre antes de pintar). El navegador lo reconoce por su huella: ver politica_contenido(). */
-const CODIGO_INICIO = '(function(d){d.classList.add("js","is-loading");try{localStorage.removeItem("mjst-modo");if(sessionStorage.getItem("mjst-aviso-chat")==="0")d.classList.add("sin-aviso-chat")}catch(e){}})(document.documentElement);';
+const CODIGO_INICIO = '(function(d){d.classList.add("js");try{localStorage.removeItem("mjst-modo");if(sessionStorage.getItem("mjst-aviso-chat")==="0")d.classList.add("sin-aviso-chat")}catch(e){}})(document.documentElement);';
+
+/** Letras de lo primero que se ve: se piden junto con los estilos para que el texto no cambie de letra a la vista.
+ *  Las demás las pide el navegador cuando le tocan. Son las mismas rutas que al principio de styles.css. */
+const LETRAS_ARRIBA = ['assets/fonts/inter-v21.woff2', 'assets/fonts/cormorant-v21.woff2'];
 
 function sprite(): string
 {
@@ -57,7 +61,7 @@ function enlaces_secciones(string $activa = ''): string
         $foto = mini_foto(foto_seccion($k));
         $out .= '<a href="' . h(url_catalogo(['cat' => $k])) . '"' . ($k === $activa ? ' aria-current="page"' : '')
             . ($n ? '' : ' class="is-pronto"') . '>'
-            . ($foto ? '<img src="' . h($foto) . '" width="96" height="120" alt="" decoding="async">' : '<i aria-hidden="true"></i>')
+            . ($foto ? '<img src="' . h($foto) . '" width="96" height="120" alt="" loading="lazy" decoding="async">' : '<i aria-hidden="true"></i>')
             . '<span>' . h(nombre_cat($k)) . '<small>' . ($n ? $n . ' ' . ($n === 1 ? 'producto' : 'productos') : 'Muy pronto') . '</small></span></a>';
     }
     return $out;
@@ -131,9 +135,9 @@ function cabecera(array $o): void
   <link rel="icon" href="assets/favicon-64.png?v=<?= v_archivo('assets/favicon-64.png') ?>" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=<?= v_archivo('assets/apple-touch-icon.png') ?>">
   <script><?= CODIGO_INICIO ?></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600;700;800&display=swap">
+<?php foreach (LETRAS_ARRIBA as $letra): ?>
+  <link rel="preload" href="<?= h($letra) ?>" as="font" type="font/woff2" crossorigin>
+<?php endforeach; ?>
   <link rel="stylesheet" href="styles.css?v=<?= v_archivo('styles.css') ?>">
   <script defer src="main.js?v=<?= v_archivo('main.js') ?>"></script>
   <?php if (!empty($o['jsonld'])): ?>
@@ -142,7 +146,6 @@ function cabecera(array $o): void
 </head>
 <body data-whatsapp="<?= h(whatsapp_numero()) ?>">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
-  <div class="loader" aria-hidden="true"><span class="loader-mark">MJ <em>Shopping Time</em></span><span class="loader-bar"></span></div>
   <?= sprite() ?>
   <?= temporada_franja_html() ?>
 
@@ -376,8 +379,9 @@ function bloque_precio(array $p, string $clase = 'price'): string
     return $html . '</p>';
 }
 
-/** Tarjeta del catálogo: fotos navegables con flechas (al pasar el cursor) y enlace a la ficha. */
-function tarjeta(array $p): string
+/** Tarjeta del catálogo: fotos navegables con flechas (al pasar el cursor) y enlace a la ficha.
+ *  $foto: atributos de su primera foto; las demás de la galería siempre esperan a que alguien se acerque (main.js). */
+function tarjeta(array $p, string $foto = ' loading="lazy"'): string
 {
     $url = h(url_producto($p));
     $fotos = $p['fotos'] ?? [];
@@ -385,7 +389,7 @@ function tarjeta(array $p): string
     $slides = '';
     foreach ($fotos as $i => $f) {
         $slides .= '<a class="card-slide" href="' . $url . '" tabindex="-1"' . ($i ? ' aria-hidden="true"' : '') . '>'
-            . '<img src="' . h($f['sm']) . '" width="480" height="600" alt="' . ($i ? '' : $nombre) . '" decoding="async"></a>';
+            . '<img src="' . h($f['sm']) . '" width="480" height="600" alt="' . ($i ? '' : $nombre) . '"' . ($i ? ' loading="lazy"' : $foto) . ' decoding="async"></a>';
     }
     if (!$fotos) {
         $slides = '<a class="card-slide card-slide-empty" href="' . $url . '" tabindex="-1"><span>Foto próximamente</span></a>';
@@ -405,12 +409,16 @@ function tarjeta(array $p): string
         . '<a class="card-body" href="' . $url . '">'
         . '<h3 class="card-name">' . $nombre . '</h3>'
         . bloque_precio($p)
-        . (mp_meses_anuncio() && mp_alcanza((float) $p['precio']) ? '<p class="card-meses">' . h(mp_mensualidad_texto((float) $p['precio'])) . '</p>' : '')
+        . mp_mensualidad_html((float) $p['precio'], 'card-meses')
         . '<p class="card-meta">' . h(nombre_cat($p['cat'])) . '</p>'
         . '</a></article>';
 }
 
-function rejilla(array $lista): string
+/** $arriba: cuántas tarjetas se ven al abrir la página en un celular. Sus fotos cargan normal (la primera, antes que todo);
+ *  las demás, al irse acercando. */
+function rejilla(array $lista, int $arriba = 0): string
 {
-    return '<div class="product-grid">' . implode('', array_map('tarjeta', $lista)) . '</div>';
+    $h = '';
+    foreach (array_values($lista) as $i => $p) $h .= $i < $arriba ? tarjeta($p, $i === 0 ? ' fetchpriority="high"' : '') : tarjeta($p);
+    return '<div class="product-grid">' . $h . '</div>';
 }

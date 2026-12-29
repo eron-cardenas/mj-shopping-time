@@ -395,12 +395,13 @@ function avisos_portada(): array
     return $lista;
 }
 
-/** Dibuja un aviso (en la portada y en la vista previa del panel). $prefijo: "" en la tienda, "../" en el panel. */
-function aviso_html(array $a, int $i = 0, int $total = 1, string $prefijo = ''): string
+/** Dibuja un aviso (en la portada y en la vista previa del panel). $prefijo: "" en la tienda, "../" en el panel.
+    $arriba: si es lo primero que se ve; su foto carga antes que todo (si no, espera a que alguien se acerque). */
+function aviso_html(array $a, int $i = 0, int $total = 1, string $prefijo = '', bool $arriba = true): string
 {
     $url = $prefijo . ($a['url'] ?? 'catalogo.php');
     $boton = trim((string) ($a['boton'] ?? ''));
-    $prioridad = $i === 0 ? ' fetchpriority="high"' : '';
+    $prioridad = $arriba && $i === 0 && $prefijo === '' ? ' fetchpriority="high"' : ' loading="lazy"';
 
     // Lado derecho: la foto del aviso.
     $media = '';
@@ -408,7 +409,7 @@ function aviso_html(array $a, int $i = 0, int $total = 1, string $prefijo = ''):
         $f = $a['foto'];
         $media = '<a class="aviso-foto" href="' . h($url) . '" tabindex="-1" aria-hidden="true">'
             . '<img src="' . h($prefijo . $f['sm']) . '"'
-            . (!empty($f['lg']) ? ' srcset="' . h($prefijo . $f['sm']) . ' 480w, ' . h($prefijo . $f['lg']) . ' 1200w" sizes="(min-width: 960px) 300px, 40vw"' : '')
+            . foto_tamanos($f, '(min-width: 960px) 300px, 40vw', $prefijo)
             . ' width="480" height="600" alt="" decoding="async"' . $prioridad . '>'
             . (!empty($a['precio']) ? '<span class="aviso-precio">' . dinero($a['precio']) . '</span>' : '')
             . '</a>';
@@ -429,14 +430,14 @@ function aviso_html(array $a, int $i = 0, int $total = 1, string $prefijo = ''):
     return $h . '</div></article>';
 }
 
-/** Carrusel completo para la portada, a todo lo ancho ('' si no hay avisos). */
-function avisos_carrusel(): string
+/** Carrusel completo para la portada, a todo lo ancho ('' si no hay avisos). $arriba: false si antes va la vitrina. */
+function avisos_carrusel(bool $arriba = true): string
 {
     $lista = avisos_portada();
     $n = count($lista);
     if (!$n) return '';
     $slides = '';
-    foreach ($lista as $i => $a) $slides .= aviso_html($a, $i, $n);
+    foreach ($lista as $i => $a) $slides .= aviso_html($a, $i, $n, '', $arriba);
     $controles = '';
     if ($n > 1) {
         $controles = '<button class="gal-arrow gal-prev aviso-flecha" type="button" data-prev aria-label="Aviso anterior">' . icono('left') . '</button>'
@@ -457,15 +458,23 @@ function vitrina_productos(int $max = 10): array
     return productos_destacados($max);
 }
 
-/** Lo grande del letrero: "3 meses sin intereses" y, abajo, "en compras desde $1,000" (igual en todas las temporadas). */
+/** Cómo carga cada foto de la vitrina: en el celular se ven dos al abrir (la primera va antes que todo);
+    las demás las pide main.js poco antes de que les toque pasar. En las vistas previas del panel, todas esperan. */
+function vitrina_carga(int $i, string $prefijo = ''): string
+{
+    if ($prefijo !== '') return ' loading="lazy"';
+    return $i === 0 ? ' fetchpriority="high"' : ($i === 1 ? '' : ' loading="lazy"');
+}
+
+/** Lo grande del letrero: "3 meses sin intereses" y, abajo, "en compras desde $1,200" (igual en todas las temporadas). */
 function vitrina_meses_grande(): string
 {
     return '<span class="vg-num">' . mp_meses() . '</span> <span class="vg-txt">meses <span>sin intereses</span></span>'
-        . ' <span class="vg-hasta vg-min">en compras desde ' . h(dinero(mp_minimo())) . '</span>';
+        . ' <span class="vg-min"><span class="vg-min-txt">En compras desde</span> <span class="vg-min-precio">' . h(dinero(mp_minimo())) . '</span></span>';
 }
 
 /**
- * La vitrina: un letrero grande a todo lo ancho. A la izquierda, en grande, "3 meses sin intereses" (en compras desde $1,000)
+ * La vitrina: un letrero grande a todo lo ancho. A la izquierda, en grande, "3 meses sin intereses" (en compras desde $1,200)
  * (cuando se enseña el pago con tarjeta; si no, "Piezas destacadas"). A la derecha, bloques grandes con
  * los productos más caros, pasando solos uno por uno; también se mueven con las flechas de los lados
  * o con el dedo. Se detienen solos mientras la persona pasa el cursor, los toca o usa el teclado.
@@ -483,11 +492,11 @@ function vitrina_html(string $prefijo = ''): string
         $precio = (float) $p['precio'];
         $off = descuento($p);
         $items .= '<li class="vitrina-item"><a href="' . h($prefijo . url_producto($p)) . '">'
-            . '<span class="vitrina-foto"><img src="' . h($prefijo . $p['fotos'][0]['sm']) . '" width="480" height="600" alt="" decoding="async"' . ($i === 0 ? ' fetchpriority="high"' : '') . '>'
+            . '<span class="vitrina-foto"><img src="' . h($prefijo . $p['fotos'][0]['sm']) . '" width="480" height="600" alt=""' . vitrina_carga($i, $prefijo) . ' decoding="async">'
             . ($off ? oferta_notita_html('vitrina-off', '') : '') . '</span>'
             . '<span class="vitrina-nombre">' . h($p['nombre']) . '</span>'
             . '<span class="vitrina-precio">' . dinero($precio) . ($off ? ' <s class="tp-antes"><span class="sr-only">antes </span>' . dinero((float) $p['precio_antes']) . '</s>' : '') . '</span>'
-            . ($meses && mp_alcanza($precio) ? '<span class="vitrina-meses">' . h(mp_mensualidad_texto($precio)) . '</span>' : '')
+            . mp_mensualidad_html($precio, 'vitrina-meses')
             . '</a></li>';
     }
     $copy = '';
@@ -534,11 +543,11 @@ function vitrina_temporada_html(array $t, array $lista, string $prefijo = ''): s
         $precio = (float) $p['precio'];
         $off = descuento($p) > 0;
         $items .= '<li class="vitrina-item"><a href="' . h($prefijo . url_producto($p)) . '">'
-            . '<span class="vitrina-foto"><img src="' . h($prefijo . $p['fotos'][0]['sm']) . '" width="480" height="600" alt="" decoding="async"' . ($i === 0 ? ' fetchpriority="high"' : '') . '>'
+            . '<span class="vitrina-foto"><img src="' . h($prefijo . $p['fotos'][0]['sm']) . '" width="480" height="600" alt=""' . vitrina_carga($i, $prefijo) . ' decoding="async">'
             . ($off ? oferta_notita_html('vitrina-off tp-oferta', $t['tema']) : '') . '</span>'
             . '<span class="vitrina-nombre">' . h($p['nombre']) . '</span>'
             . '<span class="vitrina-precio">' . dinero($precio) . ($off ? ' <s class="tp-antes"><span class="sr-only">antes </span>' . dinero((float) $p['precio_antes']) . '</s>' : '') . '</span>'
-            . ($meses && mp_alcanza($precio) ? '<span class="vitrina-meses">' . h(mp_mensualidad_texto($precio)) . '</span>' : '')
+            . mp_mensualidad_html($precio, 'vitrina-meses')
             . '</a></li>';
     }
     $grande = vitrina_meses_grande();
